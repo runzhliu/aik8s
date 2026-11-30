@@ -93,6 +93,7 @@ last_reviewed: 2026-10-29
 - [AIBrix 路由到底在优化什么：从缓存命中到尾延迟](aibrix-routing-cache-tradeoffs.md)
 - [多 LoRA 共享集群 L20 实测：AIBrix v0.8.0 vs CNCF llm-d EPP v1.0.0 亲和路由与防噪邻](multi-lora-l20-aibrix-vs-llmd.md)
 - [单卡 L20 混合架构 Multi-LoRA 极限压测：Qwen3.5-2B 吞吐拐点与 544-Token Prefix Cache 锯齿悬崖](hybrid-multi-lora-l20-prefix-cache.md)
+- [144 卡昆仑芯 P800 跑 SGLang PD 分离生产观测：18ms 稳定解码背后的 P:D 失衡与 KV 传输瓶颈](p800-sglang-pd-disaggregation-observation.md)
 - [AIBrix 真实 GPU 实测：从两机推理到八节点碎片 GPU](aibrix-gpu-multinode-pd-production.md)
 - [在 Kubernetes 部署 ComfyUI：离线镜像、CephFS 模型与跨集群 Ingress](comfyui-minimax-h3-gpu.md)
 - [RBG 多角色推理编排与 sr1 实战](rbg-existing-cluster.md)

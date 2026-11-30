@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "73437fef3d661ca698d79b9f95c1a7c57f28f66a8ba757c507f475d9fba45c5e",
-      "english_sha256": "4146a13eda8ea56c3b99ea441a9e2e888446f9795a20775c1166d903c702b0aa",
-      "reviewed_at": "2026-11-26T03:50:13.952662+00:00",
+      "source_sha256": "a79cab4d0cf6472d7d43151932751bd93d9e129bef312d3668aa71cd25ebfae4",
+      "english_sha256": "aec4d89d6fdb1620f80ffcdb7c3ec6469371b3aa46faab96c990c04b46f72c4f",
+      "reviewed_at": "2026-11-30T02:46:57Z",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1711,6 +1711,12 @@
       "source_sha256": "22fd3c97f4dd4f1417913e06a0809e792ff3017931c0f64067cb8cecff6c2eff",
       "english_sha256": "37827cb7c878dd2012be0533360e4924840deb01ddba87a0d221c545d37cdda2",
       "reviewed_at": "2026-11-26T08:10:26Z",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/practices/p800-sglang-pd-disaggregation-observation.md": {
+      "source_sha256": "9217f8339599076ccfb2adb76d3c9b6cf2da52836e564795501506b30f1ad036",
+      "english_sha256": "1903ec4ce71ced275b471115f4d144c51d2341ce643151539b2fc2107002f71a",
+      "reviewed_at": "2026-11-30T02:46:57Z",
       "review": "reviewed against source"
     }
   }

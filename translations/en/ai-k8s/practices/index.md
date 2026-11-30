@@ -93,6 +93,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 - [What Does AIBrix Routing Optimize: From Cache Hits to Tail Latency](aibrix-routing-cache-tradeoffs.md)
 - [Multi-LoRA Sharing on NVIDIA L20: AIBrix v0.8.0 vs. CNCF llm-d EPP v1.0.0 for Affinity Routing and Noisy-Neighbor Isolation](multi-lora-l20-aibrix-vs-llmd.md)
 - [Single-L20 Hybrid Multi-LoRA Limit Benchmark: Qwen3.5-2B Saturation Knee and the 544-Token Prefix Cache Sawtooth Cliff](hybrid-multi-lora-l20-prefix-cache.md)
+- [144-Card Kunlunxin P800 SGLang PD Disaggregation in Production: 18ms Decode Stability, P:D Imbalance, and KV Transfer Bottlenecks](p800-sglang-pd-disaggregation-observation.md)
 - [AIBrix Real GPU Test: From Two-Node Inference to Eight-Node Fragmented GPUs](aibrix-gpu-multinode-pd-production.md)
 - [Deploying ComfyUI on Kubernetes: Offline Images, CephFS Models, and Cross-Cluster Ingress](comfyui-minimax-h3-gpu.md)
 - [RBG Multi-Role Inference Orchestration and sr1 Practice](rbg-existing-cluster.md)

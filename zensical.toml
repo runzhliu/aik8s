@@ -225,6 +225,7 @@ nav = [
       {"AIBrix：缓存路由与尾延迟" = "ai-k8s/practices/aibrix-routing-cache-tradeoffs.md"},
       {"多 LoRA L20 实测：AIBrix vs llm-d" = "ai-k8s/practices/multi-lora-l20-aibrix-vs-llmd.md"},
       {"单卡 L20 混合架构 Multi-LoRA 与 544-Token 缓存" = "ai-k8s/practices/hybrid-multi-lora-l20-prefix-cache.md"},
+      {"144 卡 P800 SGLang PD 分离生产观测" = "ai-k8s/practices/p800-sglang-pd-disaggregation-observation.md"},
       {"AIBrix GPU 多机、P/D 与碎片卡实测" = "ai-k8s/practices/aibrix-gpu-multinode-pd-production.md"},
       {"ComfyUI、MiniMax-H3 与跨集群 Ingress" = "ai-k8s/practices/comfyui-minimax-h3-gpu.md"},
       {"RBG 多角色推理编排" = "ai-k8s/practices/rbg-existing-cluster.md"},
