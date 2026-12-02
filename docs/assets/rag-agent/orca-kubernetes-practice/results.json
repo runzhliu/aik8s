@@ -1,0 +1,84 @@
+{
+  "experiment": "stablyai/orca headless remote server on Kubernetes",
+  "date": "2026-12-01",
+  "orca_version": "1.4.284",
+  "orcad_version": "0.1.0+b6ee1e6fc3b6",
+  "bundled_node_version": "24.22.3",
+  "artifact": {
+    "filename": "orca-server-linux-x64.tar.gz",
+    "size_mb": 64,
+    "sha256": "ed9885a892e59f373a0d192e982d1d56b60b9e776133d5c20bdcad9a744c11fa",
+    "target": "linux-x64-glibc",
+    "base_image": "debian:12-slim"
+  },
+  "cluster": {
+    "kubernetes_version": "v1.37.2",
+    "container_runtime": "containerd://2.4.2",
+    "node_architecture": "linux/amd64",
+    "cross_node_verified": true,
+    "storage_class_type": "local-lvm-rwo",
+    "pvc_size": "10Gi",
+    "namespace": "orca-lab"
+  },
+  "rss_mib": {
+    "cold_boot_idle": {
+      "tini_pid1": 0.9,
+      "cli_supervisor": 109.9,
+      "orcad_server": 448.1,
+      "daemon_entry": 92.0,
+      "total_mib": 650.9
+    },
+    "post_recovery_idle": {
+      "tini_pid1": 0.9,
+      "cli_supervisor": 111.7,
+      "orcad_server": 482.4,
+      "daemon_entry": 91.9,
+      "shell_overhead": 8.4,
+      "total_mib": 695.3
+    },
+    "active_6_pty_1_devserver": {
+      "tini_pid1": 0.9,
+      "cli_supervisor": 111.9,
+      "orcad_server": 459.9,
+      "daemon_entry": 106.1,
+      "node_dev_server": 72.0,
+      "pty_shells_and_exec": 31.4,
+      "total_mib": 782.2
+    }
+  },
+  "cross_node_rpc_ms": {
+    "environment_add_e2ee_pair": 552,
+    "status_health_403_caps": 546,
+    "post_recovery_status_warm": 529,
+    "worktree_create_runs": [992, 728, 689],
+    "worktree_create_median": 728,
+    "terminal_create_runs": [576, 532],
+    "terminal_create_avg": 554,
+    "ports_worktree_scan": 565
+  },
+  "pod_delete_recovery": {
+    "delete_command_s": 1.462,
+    "pod_ready_s": 9.471,
+    "first_e2ee_rpc_total_s": 11.958,
+    "first_e2ee_rpc_after_ready_ms": 2486.9,
+    "re_pairing_required": false,
+    "installation_id_preserved": true,
+    "runtime_id_rotated": true,
+    "repos_preserved": 1,
+    "worktrees_preserved": 4,
+    "uncommitted_files_preserved": true,
+    "orchestration_run_and_dag_preserved": true,
+    "live_pty_terminals_before": 6,
+    "live_pty_terminals_after": 0
+  },
+  "security_and_hardening": {
+    "no_pairing_flag_suppresses_stdout_token": true,
+    "existing_paired_client_works_with_no_pairing": true,
+    "on_demand_orca_pair_works_with_no_pairing": true,
+    "refuse_public_enforced": true,
+    "capabilities_count": 403,
+    "reported_degradations": ["browser_unavailable"],
+    "terminal_process_ceiling_in_container": "off (disabled)",
+    "pvc_disk_usage_mb": 7.4
+  }
+}

@@ -1718,6 +1718,12 @@
       "english_sha256": "1903ec4ce71ced275b471115f4d144c51d2341ce643151539b2fc2107002f71a",
       "reviewed_at": "2026-11-30T02:46:57Z",
       "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/orca-kubernetes-practice.md": {
+      "source_sha256": "9de93fb1b90d963d7931a97fa3abed9822531ef7084b32d9b2889ddfb049db5f",
+      "english_sha256": "432e9f4a05d6ee11b98e9e569c245a523616b26ee56fffe3a9276c2714544bb3",
+      "reviewed_at": "2026-12-01T03:18:02+00:00",
+      "review": "reviewed against source"
     }
   }
 }
