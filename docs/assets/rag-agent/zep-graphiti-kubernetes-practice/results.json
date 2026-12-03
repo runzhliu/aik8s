@@ -1,0 +1,104 @@
+{
+  "experiment": "Zep / Graphiti v0.32.1 bi-temporal knowledge graph on Kubernetes (Neo4j 5.26.2, 2 stateless API replicas)",
+  "date": "2026-12-03",
+  "graphiti_version": "0.32.1",
+  "neo4j_image": "neo4j:5.26.2",
+  "embedder": {
+    "model": "BAAI/bge-small-zh-v1.5",
+    "runtime": "fastembed ONNX CPU (shared air-gapped microservice)",
+    "dimensions": 512
+  },
+  "cluster": {
+    "kubernetes_version": "v1.37.2",
+    "container_runtime": "containerd://2.4.2",
+    "node_architecture": "linux/amd64",
+    "storage_class_type": "local-lvm-rwo",
+    "namespace": "zep-lab",
+    "api_replicas": 2,
+    "spread_across_nodes": true
+  },
+  "pod_rss_mib": {
+    "neo4j_5_26_2": 871.4,
+    "graphiti_api_pod1": 120.9,
+    "graphiti_api_pod2": 125.9,
+    "core_2replica_plus_neo4j_mib": 1118.2
+  },
+  "auth_and_security": {
+    "upstream_reference_server_auth": "none (unauthenticated)",
+    "hardened_wrapper_auth": "constant-time SHA-256 X-API-Key / Bearer",
+    "unauthenticated_http": 401
+  },
+  "bitemporal_ingestion": {
+    "ep1_alice_initial_2026_06": {
+      "elapsed_ms": 61747.7,
+      "llm_calls": 2,
+      "nodes_count": 9,
+      "edges_count": 8
+    },
+    "ep2_alice_transition_2026_12": {
+      "elapsed_ms": 73621.7,
+      "llm_calls": 11,
+      "nodes_count": 8,
+      "edges_count": 11
+    },
+    "ep3_alice_incident_2026_1203": {
+      "elapsed_ms": 87713.8,
+      "llm_calls": 5,
+      "nodes_count": 4,
+      "edges_count": 2
+    },
+    "ep4_bob_profile_2026_12": {
+      "elapsed_ms": 35827.7,
+      "llm_calls": 2,
+      "nodes_count": 5,
+      "edges_count": 4
+    }
+  },
+  "graph_state_after_ingestion": {
+    "total_entities": 22,
+    "total_episodes": 4,
+    "total_edges": 22,
+    "valid_edges": 18,
+    "invalidated_edges": 4,
+    "alice_total_edges": 18,
+    "alice_valid_edges": 14,
+    "alice_invalidated_edges": 4,
+    "superseded_facts_verified": [
+      "Alice 在广州的平台工程团队工作。(valid_at=2026-06-01, invalid_at=2026-12-01)",
+      "Alice 早上只喝黑咖啡。(valid_at=2026-06-01, invalid_at=2026-12-01)"
+    ],
+    "preserved_allergy_valid": "Alice 对花生严重过敏。(valid_at=2026-06-01, invalid_at=null)"
+  },
+  "hybrid_search": {
+    "incident_5run_ms": [101.7, 212.1, 128.1, 68.3, 101.1],
+    "incident_median_ms": 101.7,
+    "llm_calls_on_search": 0,
+    "coffee_all_edges_count": 5,
+    "coffee_only_valid_count": 3,
+    "cross_group_leak_count": 0
+  },
+  "multi_replica_and_recovery": {
+    "stateless_consistency_across_2_pods": true,
+    "pod1_alice_edges": {"total": 18, "valid_count": 14, "invalidated_count": 4},
+    "pod2_alice_edges": {"total": 18, "valid_count": 14, "invalidated_count": 4},
+    "single_api_pod_delete_zero_downtime": "5/5 requests HTTP 200",
+    "single_api_pod_full_2of2_ready_s": 11.626,
+    "neo4j_delete_s": 2.0,
+    "neo4j_ready_s": 28.557,
+    "neo4j_first_query_s": 31.49,
+    "neo4j_reconnect_attempt": 1
+  },
+  "apples_to_apples_vs_mem0_v221": {
+    "mem0_core_rss_mib": 488.0,
+    "zep_graphiti_core_rss_mib": 1118.2,
+    "mem0_turn1_write_s": 3.639,
+    "zep_graphiti_ep1_write_s": 61.748,
+    "mem0_turn2_transition_s": 5.842,
+    "zep_graphiti_ep2_transition_s": 73.622,
+    "mem0_search_jwt_median_ms": 99.0,
+    "mem0_search_apikey_median_ms": 598.0,
+    "zep_graphiti_search_sha256_median_ms": 101.7,
+    "mem0_multi_replica_split_brain": true,
+    "zep_graphiti_multi_replica_split_brain": false
+  }
+}

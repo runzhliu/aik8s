@@ -1724,6 +1724,18 @@
       "english_sha256": "432e9f4a05d6ee11b98e9e569c245a523616b26ee56fffe3a9276c2714544bb3",
       "reviewed_at": "2026-12-01T03:18:02+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/mem0-kubernetes-practice.md": {
+      "source_sha256": "2eac3f30876f8253892b4219179dd4577a6f254e1b66d1f05d564bbf3a464c4e",
+      "english_sha256": "0363426d92829eacb5282e4fc591a148458fb15ca5559bfcd8a93036bbd66b49",
+      "reviewed_at": "2026-12-03T01:18:04+00:00",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/zep-graphiti-kubernetes-practice.md": {
+      "source_sha256": "263ef43e2dfdf38e45f396dacf33d52a1b0596dbb0427b895efb54abb1def336",
+      "english_sha256": "f0a1eee5eac4d3d0cf06a8345c05154dc2a738021cd506a7b356596d462b6147",
+      "reviewed_at": "2026-12-03T02:12:23+00:00",
+      "review": "reviewed against source"
     }
   }
 }

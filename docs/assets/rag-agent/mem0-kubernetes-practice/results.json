@@ -1,0 +1,108 @@
+{
+  "experiment": "mem0ai/mem0 v2.2.1 self-hosted 3-tier stack on Kubernetes",
+  "date": "2026-12-03",
+  "mem0_version": "2.2.1",
+  "postgres_image": "pgvector/pgvector:pg17",
+  "pgvector_version": "0.8.7",
+  "dashboard_framework": "Next.js 15.5.29",
+  "embedder": {
+    "model": "BAAI/bge-small-zh-v1.5",
+    "runtime": "fastembed ONNX CPU (air-gapped)",
+    "dimensions": 512,
+    "cold_load_seconds": 7.722,
+    "single_embed_ms": 178
+  },
+  "cluster": {
+    "kubernetes_version": "v1.37.2",
+    "container_runtime": "containerd://2.4.2",
+    "node_architecture": "linux/amd64",
+    "storage_class_type": "local-lvm-rwo",
+    "namespace": "mem0-lab"
+  },
+  "pod_rss_mib": {
+    "postgres_pgvector17": 157.4,
+    "mem0_api_v221": 241.6,
+    "mem0_dashboard_nextjs": 89.0,
+    "mem0_embedder_onnx": 241.9,
+    "model_bridge": 64.4,
+    "core_3tier_total_mib": 488.0,
+    "core_plus_local_embedder_mib": 729.9
+  },
+  "auth_and_security": {
+    "unauthenticated_get_memories_http": 401,
+    "duplicate_admin_register_http": 403,
+    "invalid_local_tld_register_http": 422,
+    "api_key_length": 48,
+    "configure_redacts_secrets": true,
+    "probe_path": "/openapi.json",
+    "request_logs_total": 28,
+    "request_logs_from_probes": 0
+  },
+  "pgvector_dimension_trap": {
+    "stock_default_column": "vector(1536)",
+    "actual_embedder_dims": 512,
+    "client_http_status": 502,
+    "client_error_body": "Upstream provider error.",
+    "server_log_root_cause": "psycopg.errors.DataException: expected 1536 dimensions, not 512",
+    "fixed_column": "vector(512)",
+    "indexes": [
+      "memories_pkey (btree)",
+      "memories_hnsw_idx (hnsw vector_cosine_ops)",
+      "memories_text_lemmatized_idx (gin to_tsvector)"
+    ]
+  },
+  "v3_pipeline_latencies_ms": {
+    "turn1_add_5_facts": 3639,
+    "turn2_temporal_transition_3_facts": 5842,
+    "turn3_dedup_0_facts": 2969,
+    "search_cn_alice_location": 597,
+    "search_en_alice_allergy_coffee": 849,
+    "search_en_alice_gpu_incident": 546,
+    "search_cn_bob_mysql_tea": 551,
+    "search_cn_bob_cross_tenant_probe": 551,
+    "search_median_ms": 551
+  },
+  "auth_latency_ab_ms": {
+    "get_configure_apikey_runs": [648, 482, 480, 480, 481],
+    "get_configure_apikey_median": 481,
+    "get_configure_jwt_runs": [17, 16, 16, 15, 16],
+    "get_configure_jwt_median": 16,
+    "post_search_apikey_runs": [510, 545, 600, 598, 695],
+    "post_search_apikey_median": 598,
+    "post_search_jwt_runs": [103, 99, 98, 100, 99],
+    "post_search_jwt_median": 99
+  },
+  "semantic_search_top1_scores": {
+    "en_query_on_en_fact_incident": 0.771,
+    "cn_query_on_bilingual_bob_fact": 0.528,
+    "cn_query_on_en_alice_fact": 0.356,
+    "cross_tenant_leak_count": 0
+  },
+  "pod_delete_recovery": {
+    "mem0_api": {
+      "delete_s": 1.874,
+      "ready_s": 14.981,
+      "first_api_s": 16.763,
+      "cfg_dim_persisted": 512,
+      "alice_memories_persisted": 10,
+      "sqlite_history_events_persisted": 2
+    },
+    "postgres_0": {
+      "delete_s": 0.919,
+      "ready_s": 8.085,
+      "first_search_s": 10.494,
+      "reconnect_attempt": 2,
+      "vectors_preserved": 15
+    }
+  },
+  "multi_replica_pitfalls_proven": {
+    "history_db_split_brain": {
+      "pod1_history_events": 2,
+      "pod2_history_events": 0
+    },
+    "configure_hot_reload_drift": {
+      "pod1_saw_new_instructions": true,
+      "pod2_saw_new_instructions": false
+    }
+  }
+}
