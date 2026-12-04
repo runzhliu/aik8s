@@ -1742,6 +1742,12 @@
       "english_sha256": "4753f4d351a4060411a5cbc1543d40d094150f94b8df53d56bd4b63b3098917d",
       "reviewed_at": "2026-12-04T06:43:44Z",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/qwen4-35b-a3b-pro5000-day0.md": {
+      "source_sha256": "a9f23632d82ab481dd9e0916bcc7ee6af4427bc4ac281e1ee7b283c42c48f51b",
+      "english_sha256": "29c3f3868861f8ad69f94e57addd1deb01438f739600082c3f3958de3cd06f8f",
+      "reviewed_at": "2026-12-04T13:42:25+00:00",
+      "review": "reviewed against source"
     }
   }
 }

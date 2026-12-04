@@ -673,6 +673,17 @@
       "核对官方价格": "Check official prices"
     }
   },
+  "assets/images/cubesandbox-sft-practice/pass-rates.svg": {
+    "source_sha256": "554d4c0c17cddfed0bfe8ff5c418d8965d726ba43eb29ebee632ed1e59062522",
+    "strings": {
+      "同一批 200 题：微调前后通过率": "Pass rate on the same 200 tasks",
+      "单卡 L20 · 3 轮 · 单次实验 · 各组训练步数不同": "Single L20 · 3 epochs · one run · unequal training steps",
+      "原模型": "Base model",
+      "100 条训练样本": "100 training samples",
+      "200 条训练样本": "200 training samples",
+      "373 条训练样本": "373 training samples"
+    }
+  },
   "assets/images/serverless-overview/platform.svg": {
     "source_sha256": "99cbd72eca7f591facabf96a67f3ce99a2ba2296073437c3a9f05a306809a3fe",
     "strings": {
@@ -812,6 +823,24 @@
       "删除持有者": "Delete holder",
       "原等待者接手": "Waiter takes over",
       "等待者的 Pod UID 相同，容器最终读到 GPU_DEVICE_1=gpu-1。": "Same waiter UID. Its container reported GPU_DEVICE_1=gpu-1."
+    }
+  },
+  "assets/practices/qwen4-35b-a3b-pro5000-day0/pelican-bicycle-showcase.html": {
+    "source_sha256": "5da1822ce3b20d9d23e3d923c9bef6c94c33bbe49d16c7e1becf2492ef72061f",
+    "strings": {
+      "Qwen4-35B-A3B-FP8 · 鹈鹕骑自行车（Pelican Riding a Bicycle）SVG 动画实测": "Qwen4-35B-A3B-FP8 · Pelican Riding a Bicycle Animated SVG Benchmark",
+      "单卡 1× NVIDIA RTX PRO 5000 72GB Blackwell (SM120) · 相同 Prompt / ": "Single 1× NVIDIA RTX PRO 5000 72GB Blackwell (SM120) · Identical Prompt / ",
+      " / MTP 3-step · 零人工改稿": " / MTP 3-step · Zero manual edits",
+      "暂停动画 / Pause": "Pause Animation",
+      "vLLM 原始 SVG": "Raw vLLM SVG",
+      "SGLang 原始 SVG": "Raw SGLang SVG",
+      "解码速度": "Decode Speed",
+      "端到端耗时": "End-to-End Time",
+      "思考 / 总 Token": "Reasoning / Total Tokens",
+      "首字 TTFT": "TTFT",
+      "查看完全一致的原始测试 Prompt 与采样参数（Raw Prompt &amp; Sampling Config）": "Inspect identical raw prompt & sampling config",
+      "注：两份 SVG 均为模型一次生成并直接渲染，未做任何人工修图或脚本改写；由于 ": "Note: The two SVGs were each generated in one pass and rendered verbatim with no manual edits or script rewrites; due to ",
+      " 采样及底层算子实现差异，两引擎各自产出独立构图与动画细节。": " sampling and kernel differences, the two engines produce independent compositions and animation details."
     }
   }
 }
