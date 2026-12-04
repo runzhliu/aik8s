@@ -210,6 +210,7 @@ nav = [
       {"MiniMax-Music3 + 大模型作词" = "ai-k8s/practices/minimax-music3-sglang-omni.md"},
       {"Qwen3-TTS 部署与文章旁白" = "ai-k8s/practices/qwen3-tts-article-narration.md"},
       {"Qwen-Image-2.1：单卡 L20 双引擎实测" = "ai-k8s/practices/qwen-image21-l20-benchmark.md"},
+      {"Qwen4-35B-A3B BF16 Day 0：单卡 H20-3e 实测" = "ai-k8s/practices/qwen4-35b-a3b-h20-bf16-day0.md"},
       {"Qwen4-35B-A3B-FP8 Day 0：单卡 PRO 5000 实测" = "ai-k8s/practices/qwen4-35b-a3b-pro5000-day0.md"},
       {"Qwen3.8-2.4T-A95B-FP8 Day 0：32×H20-3e 实测" = "ai-k8s/practices/qwen38-a95b-h20-day0.md"},
       {"MiMo-V2.6-Flash-RL Day 0：4 卡与 8 卡实测" = "ai-k8s/practices/mimo-v26-flash-rl-h20-day0.md"},

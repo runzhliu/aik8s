@@ -842,5 +842,24 @@
       "注：两份 SVG 均为模型一次生成并直接渲染，未做任何人工修图或脚本改写；由于 ": "Note: The two SVGs were each generated in one pass and rendered verbatim with no manual edits or script rewrites; due to ",
       " 采样及底层算子实现差异，两引擎各自产出独立构图与动画细节。": " sampling and kernel differences, the two engines produce independent compositions and animation details."
     }
+  },
+  "assets/practices/qwen4-35b-a3b-h20-bf16-day0/pelican-h20-bf16-showcase.html": {
+    "source_sha256": "06de5eccd82ed2e9f1e69185d84063cacfe91e33e0d3047fe949e5a514f0c30f",
+    "strings": {
+      "Qwen4-35B-A3B · BF16 (H20-3e) vs FP8 (PRO 5000) 鹈鹕骑自行车 SVG 动画对比": "Qwen4-35B-A3B · BF16 (H20-3e) vs. FP8 (PRO 5000) Pelican Riding a Bicycle Animated SVG",
+      "Qwen4-35B-A3B · 鹈鹕骑自行车 SVG 动画对比（H20-3e BF16 vs PRO 5000 FP8）": "Qwen4-35B-A3B · Pelican Riding a Bicycle Animated SVG (H20-3e BF16 vs. PRO 5000 FP8)",
+      "相同 SGLang 0.5.24 NEXTN 3/1/4 引擎 · 相同 Prompt / ": "Same SGLang 0.5.24 NEXTN 3/1/4 engine · Identical Prompt / ",
+      " · 零人工改稿": " · Zero manual edits",
+      "暂停动画 / Pause": "Pause Animation",
+      "H20-3e BF16 原始 SVG": "Raw H20-3e BF16 SVG",
+      "PRO 5000 FP8 原始 SVG": "Raw PRO 5000 FP8 SVG",
+      "1× H20-3e 141GB · BF16（PLE 全驻 HBM3e）": "1× H20-3e 141GB · BF16 (PLE in HBM3e)",
+      "1× RTX PRO 5000 72GB · FP8（PLE 主机卸载）": "1× RTX PRO 5000 72GB · FP8 (Host-Offloaded PLE)",
+      "解码速度": "Decode Speed",
+      "端到端耗时": "End-to-End Time",
+      "思考 / 总 Token": "Reasoning / Total Tokens",
+      "首字 TTFT": "TTFT",
+      "注：两份 SVG 均为同一提示词在相同 SGLang 引擎上一次生成并直接渲染；H20-3e BF16 凭借 HBM3e 带宽与全常驻 PLE，解码速度较 PRO 5000 FP8 提升 41.6%。": "Note: The two SVGs were each generated in one pass from the same prompt on SGLang and rendered verbatim; H20-3e BF16 decodes 41.6% faster than PRO 5000 FP8 via HBM3e bandwidth and GPU-resident PLE."
+    }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "layout": "M3 brand-cover baseline layout retained; palette adapted to Qwen indigo/violet",
+  "palette": {
+    "background": "#F7F6FF",
+    "ink": "#232036",
+    "muted": "#6E6987",
+    "primary": "#5647DC",
+    "secondary": "#7B3FE4",
+    "line": "#D7D1F5"
+  },
+  "article_charts": "V3 OpenAI-inspired white background, muted green (#78B5A3) + neutral gray (#C6C6CE)"
+}

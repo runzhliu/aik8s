@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen4-35B-A3B · BF16 (H20-3e) vs FP8 (PRO 5000) 鹈鹕骑自行车 SVG 动画对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 24px 24px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif; background: #ffffff; color: #18181b; }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e4e4e7; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { margin: 5px 0 0; font-size: 13px; color: #52525b; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, a.btn { appearance: none; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; padding: 6px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer; text-decoration: none; }
+  button:hover, a.btn:hover { background: #f4f4f5; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden; background: #ffffff; }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid #f4f4f5; font-size: 13.5px; font-weight: 600; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+  .badge { font-size: 11.5px; font-weight: 500; color: #52525b; background: #f4f4f5; padding: 2px 8px; border-radius: 999px; }
+  .stage { aspect-ratio: 16 / 10; background: #f8fafc; }
+  .stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 11px 14px; border-top: 1px solid #f4f4f5; background: #fafafa; }
+  .m-lbl { font-size: 11px; color: #71717a; }
+  .m-val { font-size: 13px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .foot { margin-top: 12px; font-size: 12px; color: #71717a; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Qwen4-35B-A3B · 鹈鹕骑自行车 SVG 动画对比（H20-3e BF16 vs PRO 5000 FP8）</h1>
+      <p class="sub">相同 SGLang 0.5.24 NEXTN 3/1/4 引擎 · 相同 Prompt / <code>reasoning_effort="high"</code> / <code>seed=20261204</code> · 零人工改稿</p>
+    </div>
+    <div class="controls">
+      <button id="toggleBtn" type="button">暂停动画 / Pause</button>
+      <a class="btn" href="pelican-h20-bf16-sglang.svg" target="_blank">H20-3e BF16 原始 SVG</a>
+      <a class="btn" href="pelican-pro5000-fp8-sglang.svg" target="_blank">PRO 5000 FP8 原始 SVG</a>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-hd">
+        <span><span class="dot" style="background:#78B5A3"></span>1× H20-3e 141GB · BF16（PLE 全驻 HBM3e）</span>
+        <span class="badge">8,455 B SVG</span>
+      </div>
+      <div class="stage">
+        <iframe id="frame-bf16" title="H20-3e BF16 Pelican Riding a Bicycle SVG" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&#x27;utf-8&#x27;&gt;&lt;style&gt;html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f8fafc;display:flex;align-items:center;justify-content:center;}svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;}body.paused *,body.paused svg,body.paused svg *{animation-play-state:paused!important;}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 800 500&quot;&gt;
+  &lt;defs&gt;
+    &lt;linearGradient id=&quot;sky&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+      &lt;stop offset=&quot;0&quot; stop-color=&quot;#6fc4f5&quot;/&gt;
+      &lt;stop offset=&quot;1&quot; stop-color=&quot;#d8f2ff&quot;/&gt;
+    &lt;/linearGradient&gt;
+    &lt;linearGradient id=&quot;sea&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+      &lt;stop offset=&quot;0&quot; stop-color=&quot;#2f9dd0&quot;/&gt;
+      &lt;stop offset=&quot;1&quot; stop-color=&quot;#5fc0e6&quot;/&gt;
+    &lt;/linearGradient&gt;
+  &lt;/defs&gt;
+
+  &lt;style&gt;
+    .bounce{animation:bounce .5s ease-in-out infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .dashes{animation:dashmove .3s linear infinite}
+    @keyframes dashmove{to{stroke-dashoffset:80}}
+    .cloud{animation:drift linear infinite}
+    @keyframes drift{from{transform:translateX(880px)}to{transform:translateX(-420px)}}
+    .cloud1{animation-duration:42s;animation-delay:-12s}
+    .cloud2{animation-duration:55s;animation-delay:-35s}
+    .cloud3{animation-duration:34s;animation-delay:-20s}
+    .boat{animation:bob 3.2s ease-in-out infinite}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+  &lt;/style&gt;
+
+  &lt;!-- SKY --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;0&quot; width=&quot;800&quot; height=&quot;340&quot; fill=&quot;url(#sky)&quot;/&gt;
+
+  &lt;!-- SUN --&gt;
+  &lt;g&gt;
+    &lt;g stroke=&quot;#ffcf33&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 680 90&quot; to=&quot;360 680 90&quot; dur=&quot;50s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;line x1=&quot;728&quot; y1=&quot;90&quot; x2=&quot;744&quot; y2=&quot;90&quot;/&gt;
+      &lt;line x1=&quot;713.9&quot; y1=&quot;123.9&quot; x2=&quot;725.3&quot; y2=&quot;135.3&quot;/&gt;
+      &lt;line x1=&quot;680&quot; y1=&quot;138&quot; x2=&quot;680&quot; y2=&quot;154&quot;/&gt;
+      &lt;line x1=&quot;646.1&quot; y1=&quot;123.9&quot; x2=&quot;634.8&quot; y2=&quot;135.3&quot;/&gt;
+      &lt;line x1=&quot;632&quot; y1=&quot;90&quot; x2=&quot;616&quot; y2=&quot;90&quot;/&gt;
+      &lt;line x1=&quot;646.1&quot; y1=&quot;56.1&quot; x2=&quot;634.8&quot; y2=&quot;44.8&quot;/&gt;
+      &lt;line x1=&quot;680&quot; y1=&quot;42&quot; x2=&quot;680&quot; y2=&quot;26&quot;/&gt;
+      &lt;line x1=&quot;713.9&quot; y1=&quot;56.1&quot; x2=&quot;725.3&quot; y2=&quot;44.8&quot;/&gt;
+    &lt;/g&gt;
+    &lt;circle cx=&quot;680&quot; cy=&quot;90&quot; r=&quot;36&quot; fill=&quot;#ffd94a&quot;/&gt;
+    &lt;circle cx=&quot;680&quot; cy=&quot;90&quot; r=&quot;28&quot; fill=&quot;#ffe27a&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- CLOUDS --&gt;
+  &lt;g class=&quot;cloud cloud1&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.95&quot;&gt;
+    &lt;g transform=&quot;translate(0,80)&quot;&gt;
+      &lt;ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;46&quot; ry=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;-20&quot; cy=&quot;-10&quot; r=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;16&quot; cy=&quot;-13&quot; r=&quot;21&quot;/&gt;
+    &lt;/g&gt;
+  &lt;/g&gt;
+  &lt;g class=&quot;cloud cloud2&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.85&quot;&gt;
+    &lt;g transform=&quot;translate(0,150) scale(0.7)&quot;&gt;
+      &lt;ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;46&quot; ry=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;-20&quot; cy=&quot;-10&quot; r=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;16&quot; cy=&quot;-13&quot; r=&quot;21&quot;/&gt;
+    &lt;/g&gt;
+  &lt;/g&gt;
+  &lt;g class=&quot;cloud cloud3&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.9&quot;&gt;
+    &lt;g transform=&quot;translate(0,50) scale(0.55)&quot;&gt;
+      &lt;ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;46&quot; ry=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;-20&quot; cy=&quot;-10&quot; r=&quot;17&quot;/&gt;
+      &lt;circle cx=&quot;16&quot; cy=&quot;-13&quot; r=&quot;21&quot;/&gt;
+    &lt;/g&gt;
+  &lt;/g&gt;
+
+  &lt;!-- SEA --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;328&quot; width=&quot;800&quot; height=&quot;52&quot; fill=&quot;url(#sea)&quot;/&gt;
+  &lt;g stroke=&quot;#a8e0f5&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot; opacity=&quot;0.7&quot;&gt;
+    &lt;line x1=&quot;60&quot; y1=&quot;348&quot; x2=&quot;120&quot; y2=&quot;348&quot;/&gt;
+    &lt;line x1=&quot;250&quot; y1=&quot;362&quot; x2=&quot;300&quot; y2=&quot;362&quot;/&gt;
+    &lt;line x1=&quot;560&quot; y1=&quot;350&quot; x2=&quot;620&quot; y2=&quot;350&quot;/&gt;
+    &lt;line x1=&quot;700&quot; y1=&quot;368&quot; x2=&quot;760&quot; y2=&quot;368&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- SAILBOAT --&gt;
+  &lt;g class=&quot;boat&quot;&gt;
+    &lt;path d=&quot;M118 368 L172 368 L161 380 L129 380 Z&quot; fill=&quot;#8c5a3c&quot;/&gt;
+    &lt;line x1=&quot;146&quot; y1=&quot;368&quot; x2=&quot;146&quot; y2=&quot;330&quot; stroke=&quot;#5d4630&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M149 366 L149 332 L172 362 Z&quot; fill=&quot;#ffffff&quot;/&gt;
+    &lt;path d=&quot;M143 366 L143 338 L124 362 Z&quot; fill=&quot;#f0f4f6&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- SHORE / ROAD --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;378&quot; width=&quot;800&quot; height=&quot;20&quot; fill=&quot;#f2d59b&quot;/&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;396&quot; width=&quot;800&quot; height=&quot;8&quot; fill=&quot;#d7dade&quot;/&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;402&quot; width=&quot;800&quot; height=&quot;98&quot; fill=&quot;#565b66&quot;/&gt;
+  &lt;line x1=&quot;0&quot; y1=&quot;410&quot; x2=&quot;800&quot; y2=&quot;410&quot; stroke=&quot;#ffffff&quot; stroke-width=&quot;3&quot; opacity=&quot;0.8&quot;/&gt;
+  &lt;line class=&quot;dashes&quot; x1=&quot;0&quot; y1=&quot;458&quot; x2=&quot;800&quot; y2=&quot;458&quot; stroke=&quot;#ffd94a&quot; stroke-width=&quot;6&quot; stroke-dasharray=&quot;45 35&quot;/&gt;
+
+  &lt;!-- SHADOW --&gt;
+  &lt;ellipse cx=&quot;400&quot; cy=&quot;459&quot; rx=&quot;160&quot; ry=&quot;9&quot; fill=&quot;#000000&quot; opacity=&quot;0.15&quot;/&gt;
+
+  &lt;!-- RIDER + BICYCLE (bouncing) --&gt;
+  &lt;g class=&quot;bounce&quot;&gt;
+
+    &lt;!-- FAR LEG --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; values=&quot;14 360 300;-14 360 300;14 360 300&quot; keyTimes=&quot;0;0.5;1&quot; calcMode=&quot;spline&quot; keySplines=&quot;0.45 0 0.55 1;0.45 0 0.55 1&quot; dur=&quot;0.9s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;path d=&quot;M360 300 L378 352 L392 398&quot; stroke=&quot;#d97b16&quot; stroke-width=&quot;11&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;
+      &lt;path d=&quot;M386 392 L414 399 L386 406 Z&quot; fill=&quot;#d97b16&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- REAR WHEEL --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 300 400&quot; to=&quot;360 300 400&quot; dur=&quot;1.2s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;400&quot; r=&quot;52&quot; fill=&quot;none&quot; stroke=&quot;#2b2b2b&quot; stroke-width=&quot;9&quot;/&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;400&quot; r=&quot;43&quot; fill=&quot;none&quot; stroke=&quot;#cfd6dd&quot; stroke-width=&quot;4&quot;/&gt;
+      &lt;path d=&quot;M300 357 L300 443 M278.5 362.8 L321.5 437.2 M278.5 437.2 L321.5 362.8&quot; stroke=&quot;#9aa4ad&quot; stroke-width=&quot;3&quot;/&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;400&quot; r=&quot;6&quot; fill=&quot;#6b7480&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- FRONT WHEEL --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 500 400&quot; to=&quot;360 500 400&quot; dur=&quot;1.2s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;circle cx=&quot;500&quot; cy=&quot;400&quot; r=&quot;52&quot; fill=&quot;none&quot; stroke=&quot;#2b2b2b&quot; stroke-width=&quot;9&quot;/&gt;
+      &lt;circle cx=&quot;500&quot; cy=&quot;400&quot; r=&quot;43&quot; fill=&quot;none&quot; stroke=&quot;#cfd6dd&quot; stroke-width=&quot;4&quot;/&gt;
+      &lt;path d=&quot;M500 357 L500 443 M478.5 362.8 L521.5 437.2 M478.5 437.2 L521.5 362.8&quot; stroke=&quot;#9aa4ad&quot; stroke-width=&quot;3&quot;/&gt;
+      &lt;circle cx=&quot;500&quot; cy=&quot;400&quot; r=&quot;6&quot; fill=&quot;#6b7480&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- FRAME --&gt;
+    &lt;path d=&quot;M300 400 L400 405 M300 400 L365 325 M365 325 L400 405 M365 325 L478 330 M400 405 L478 330 M480 332 L500 400&quot; stroke=&quot;#e74c3c&quot; stroke-width=&quot;7&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;/&gt;
+    &lt;path d=&quot;M478 330 L470 306 Q468 298 458 300&quot; stroke=&quot;#e74c3c&quot; stroke-width=&quot;7&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;/&gt;
+    &lt;path d=&quot;M300 396 L392 392 M300 410 L392 418&quot; stroke=&quot;#4a4f57&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;circle cx=&quot;400&quot; cy=&quot;405&quot; r=&quot;15&quot; fill=&quot;none&quot; stroke=&quot;#98a2ab&quot; stroke-width=&quot;4&quot;/&gt;
+    &lt;ellipse cx=&quot;362&quot; cy=&quot;320&quot; rx=&quot;24&quot; ry=&quot;7&quot; fill=&quot;#333333&quot;/&gt;
+
+    &lt;!-- CRANK + PEDALS --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 400 405&quot; to=&quot;360 400 405&quot; dur=&quot;0.9s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;line x1=&quot;400&quot; y1=&quot;405&quot; x2=&quot;424&quot; y2=&quot;405&quot; stroke=&quot;#2f3338&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;rect x=&quot;416&quot; y=&quot;401&quot; width=&quot;18&quot; height=&quot;7&quot; rx=&quot;2&quot; fill=&quot;#1c1f22&quot;/&gt;
+      &lt;line x1=&quot;400&quot; y1=&quot;405&quot; x2=&quot;376&quot; y2=&quot;405&quot; stroke=&quot;#2f3338&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;rect x=&quot;366&quot; y=&quot;397&quot; width=&quot;18&quot; height=&quot;7&quot; rx=&quot;2&quot; fill=&quot;#1c1f22&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- NEAR LEG --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; values=&quot;-14 360 300;14 360 300;-14 360 300&quot; keyTimes=&quot;0;0.5;1&quot; calcMode=&quot;spline&quot; keySplines=&quot;0.45 0 0.55 1;0.45 0 0.55 1&quot; dur=&quot;0.9s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;path d=&quot;M360 300 L378 352 L392 398&quot; stroke=&quot;#f28c1b&quot; stroke-width=&quot;11&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;
+      &lt;path d=&quot;M386 392 L414 399 L386 406 Z&quot; fill=&quot;#f28c1b&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- TAIL --&gt;
+    &lt;path d=&quot;M302 250 L262 230 L298 274 Z&quot; fill=&quot;#eef3f6&quot;/&gt;
+
+    &lt;!-- BODY --&gt;
+    &lt;ellipse cx=&quot;352&quot; cy=&quot;262&quot; rx=&quot;58&quot; ry=&quot;45&quot; fill=&quot;#ffffff&quot; transform=&quot;rotate(-10 352 262)&quot;/&gt;
+    &lt;ellipse cx=&quot;356&quot; cy=&quot;278&quot; rx=&quot;40&quot; ry=&quot;22&quot; fill=&quot;#eef3f6&quot;/&gt;
+
+    &lt;!-- WING ON HANDLEBAR --&gt;
+    &lt;path d=&quot;M368 236 Q442 254 476 298 Q474 310 460 304 Q408 276 360 264 Z&quot; fill=&quot;#e3ebf0&quot;/&gt;
+    &lt;path d=&quot;M382 250 Q424 264 458 296 M376 258 Q414 272 446 298&quot; stroke=&quot;#c9d6de&quot; stroke-width=&quot;2.5&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;/&gt;
+
+    &lt;!-- HEAD (bobbing) --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; values=&quot;0 395 228;3 395 228;0 395 228;-2 395 228;0 395 228&quot; keyTimes=&quot;0;0.25;0.5;0.75;1&quot; dur=&quot;1.6s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;path d=&quot;M386 236 Q396 202 414 192&quot; stroke=&quot;#ffffff&quot; stroke-width=&quot;22&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;circle cx=&quot;418&quot; cy=&quot;186&quot; r=&quot;21&quot; fill=&quot;#ffffff&quot;/&gt;
+      &lt;path d=&quot;M434 190 Q478 226 520 194 L436 186 Z&quot; fill=&quot;#ffb85c&quot;/&gt;
+      &lt;path d=&quot;M434 178 L524 192 L434 190 Z&quot; fill=&quot;#f28c1b&quot;/&gt;
+      &lt;circle cx=&quot;424&quot; cy=&quot;182&quot; r=&quot;3.5&quot; fill=&quot;#222222&quot;/&gt;
+      &lt;circle cx=&quot;425.3&quot; cy=&quot;180.8&quot; r=&quot;1.3&quot; fill=&quot;#ffffff&quot;/&gt;
+      &lt;path d=&quot;M398 176 A20 20 0 0 1 438 176 Z&quot; fill=&quot;#e74c3c&quot;/&gt;
+      &lt;path d=&quot;M436 174 L458 179 L436 184 Z&quot; fill=&quot;#c0392b&quot;/&gt;
+      &lt;circle cx=&quot;418&quot; cy=&quot;157&quot; r=&quot;3.5&quot; fill=&quot;#c0392b&quot;/&gt;
+    &lt;/g&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;&lt;/body&gt;&lt;/html&gt;" scrolling="no"></iframe>
+      </div>
+      <div class="metrics">
+        <div><div class="m-lbl">解码速度</div><div class="m-val">258.5 tok/s</div></div>
+        <div><div class="m-lbl">端到端耗时</div><div class="m-val">50.595 s</div></div>
+        <div><div class="m-lbl">思考 / 总 Token</div><div class="m-val">8,853 / 13,058</div></div>
+        <div><div class="m-lbl">首字 TTFT</div><div class="m-val">0.080 s</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <span><span class="dot" style="background:#71717a"></span>1× RTX PRO 5000 72GB · FP8（PLE 主机卸载）</span>
+        <span class="badge">9,046 B SVG</span>
+      </div>
+      <div class="stage">
+        <iframe id="frame-fp8" title="PRO 5000 FP8 Pelican Riding a Bicycle SVG" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&#x27;utf-8&#x27;&gt;&lt;style&gt;html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f8fafc;display:flex;align-items:center;justify-content:center;}svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;}body.paused *,body.paused svg,body.paused svg *{animation-play-state:paused!important;}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 800 500&quot;&gt;
+  &lt;defs&gt;
+    &lt;linearGradient id=&quot;sky&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+      &lt;stop offset=&quot;0&quot; stop-color=&quot;#7ec8f2&quot;/&gt;
+      &lt;stop offset=&quot;1&quot; stop-color=&quot;#cdeffb&quot;/&gt;
+    &lt;/linearGradient&gt;
+    &lt;linearGradient id=&quot;sea&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+      &lt;stop offset=&quot;0&quot; stop-color=&quot;#3d97d6&quot;/&gt;
+      &lt;stop offset=&quot;1&quot; stop-color=&quot;#6cbdea&quot;/&gt;
+    &lt;/linearGradient&gt;
+  &lt;/defs&gt;
+
+  &lt;style&gt;
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    #rider { animation: bounce 0.9s ease-in-out infinite; }
+    @keyframes dashMove { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 80; } }
+    #centerline { animation: dashMove 0.5s linear infinite; }
+    @keyframes drift1 { 0%,100% { transform: translateX(0); } 50% { transform: translateX(70px); } }
+    @keyframes drift2 { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-90px); } }
+    @keyframes drift3 { 0%,100% { transform: translateX(0); } 50% { transform: translateX(50px); } }
+    .c1 { animation: drift1 22s ease-in-out infinite; }
+    .c2 { animation: drift2 30s ease-in-out infinite; }
+    .c3 { animation: drift3 18s ease-in-out infinite; }
+  &lt;/style&gt;
+
+  &lt;!-- Sky --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;0&quot; width=&quot;800&quot; height=&quot;300&quot; fill=&quot;url(#sky)&quot;/&gt;
+
+  &lt;!-- Sun with slow rotating rays --&gt;
+  &lt;g&gt;
+    &lt;g stroke=&quot;#ffd93b&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;&gt;
+      &lt;line x1=&quot;700&quot; y1=&quot;22&quot; x2=&quot;700&quot; y2=&quot;40&quot;/&gt;
+      &lt;line x1=&quot;700&quot; y1=&quot;110&quot; x2=&quot;700&quot; y2=&quot;128&quot;/&gt;
+      &lt;line x1=&quot;647&quot; y1=&quot;75&quot; x2=&quot;665&quot; y2=&quot;75&quot;/&gt;
+      &lt;line x1=&quot;735&quot; y1=&quot;75&quot; x2=&quot;753&quot; y2=&quot;75&quot;/&gt;
+      &lt;line x1=&quot;662&quot; y1=&quot;37&quot; x2=&quot;675&quot; y2=&quot;50&quot;/&gt;
+      &lt;line x1=&quot;725&quot; y1=&quot;100&quot; x2=&quot;738&quot; y2=&quot;113&quot;/&gt;
+      &lt;line x1=&quot;738&quot; y1=&quot;37&quot; x2=&quot;725&quot; y2=&quot;50&quot;/&gt;
+      &lt;line x1=&quot;675&quot; y1=&quot;100&quot; x2=&quot;662&quot; y2=&quot;113&quot;/&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 700 75&quot; to=&quot;360 700 75&quot; dur=&quot;40s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+    &lt;/g&gt;
+    &lt;circle cx=&quot;700&quot; cy=&quot;75&quot; r=&quot;34&quot; fill=&quot;#ffd93b&quot;/&gt;
+    &lt;circle cx=&quot;700&quot; cy=&quot;75&quot; r=&quot;26&quot; fill=&quot;#ffe680&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- Drifting clouds --&gt;
+  &lt;g class=&quot;c1&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.95&quot;&gt;
+    &lt;ellipse cx=&quot;150&quot; cy=&quot;80&quot; rx=&quot;46&quot; ry=&quot;18&quot;/&gt;
+    &lt;ellipse cx=&quot;120&quot; cy=&quot;90&quot; rx=&quot;30&quot; ry=&quot;14&quot;/&gt;
+    &lt;ellipse cx=&quot;185&quot; cy=&quot;90&quot; rx=&quot;32&quot; ry=&quot;14&quot;/&gt;
+  &lt;/g&gt;
+  &lt;g class=&quot;c2&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.85&quot;&gt;
+    &lt;ellipse cx=&quot;450&quot; cy=&quot;55&quot; rx=&quot;55&quot; ry=&quot;20&quot;/&gt;
+    &lt;ellipse cx=&quot;415&quot; cy=&quot;66&quot; rx=&quot;32&quot; ry=&quot;15&quot;/&gt;
+    &lt;ellipse cx=&quot;492&quot; cy=&quot;66&quot; rx=&quot;34&quot; ry=&quot;15&quot;/&gt;
+  &lt;/g&gt;
+  &lt;g class=&quot;c3&quot; fill=&quot;#ffffff&quot; opacity=&quot;0.9&quot;&gt;
+    &lt;ellipse cx=&quot;620&quot; cy=&quot;140&quot; rx=&quot;38&quot; ry=&quot;14&quot;/&gt;
+    &lt;ellipse cx=&quot;595&quot; cy=&quot;148&quot; rx=&quot;24&quot; ry=&quot;10&quot;/&gt;
+    &lt;ellipse cx=&quot;648&quot; cy=&quot;148&quot; rx=&quot;24&quot; ry=&quot;10&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- Sea --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;290&quot; width=&quot;800&quot; height=&quot;55&quot; fill=&quot;url(#sea)&quot;/&gt;
+  &lt;g stroke=&quot;#ffffff&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot; opacity=&quot;0.5&quot;&gt;
+    &lt;line x1=&quot;80&quot; y1=&quot;310&quot; x2=&quot;120&quot; y2=&quot;310&quot;/&gt;
+    &lt;line x1=&quot;250&quot; y1=&quot;325&quot; x2=&quot;285&quot; y2=&quot;325&quot;/&gt;
+    &lt;line x1=&quot;430&quot; y1=&quot;308&quot; x2=&quot;470&quot; y2=&quot;308&quot;/&gt;
+    &lt;line x1=&quot;600&quot; y1=&quot;328&quot; x2=&quot;635&quot; y2=&quot;328&quot;/&gt;
+    &lt;line x1=&quot;720&quot; y1=&quot;312&quot; x2=&quot;750&quot; y2=&quot;312&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- Sandy beach --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;345&quot; width=&quot;800&quot; height=&quot;50&quot; fill=&quot;#f2d59b&quot;/&gt;
+
+  &lt;!-- Palm tree --&gt;
+  &lt;g&gt;
+    &lt;path d=&quot;M118 350 Q104 295 94 252&quot; fill=&quot;none&quot; stroke=&quot;#8d6e63&quot; stroke-width=&quot;11&quot; stroke-linecap=&quot;round&quot;/&gt;
+    &lt;g fill=&quot;#27ae60&quot;&gt;
+      &lt;path d=&quot;M94 252 Q55 235 25 250 Q60 258 94 252 Z&quot;/&gt;
+      &lt;path d=&quot;M94 252 Q60 215 30 210 Q70 228 94 252 Z&quot;/&gt;
+      &lt;path d=&quot;M94 252 Q95 205 120 190 Q108 228 94 252 Z&quot;/&gt;
+      &lt;path d=&quot;M94 252 Q135 215 165 218 Q125 235 94 252 Z&quot;/&gt;
+      &lt;path d=&quot;M94 252 Q140 245 165 265 Q125 258 94 252 Z&quot;/&gt;
+    &lt;/g&gt;
+    &lt;circle cx=&quot;90&quot; cy=&quot;256&quot; r=&quot;6&quot; fill=&quot;#8d5a3b&quot;/&gt;
+    &lt;circle cx=&quot;100&quot; cy=&quot;260&quot; r=&quot;6&quot; fill=&quot;#a0522d&quot;/&gt;
+  &lt;/g&gt;
+
+  &lt;!-- Road --&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;392&quot; width=&quot;800&quot; height=&quot;108&quot; fill=&quot;#5b5f6b&quot;/&gt;
+  &lt;rect x=&quot;0&quot; y=&quot;388&quot; width=&quot;800&quot; height=&quot;6&quot; fill=&quot;#d9d9d9&quot;/&gt;
+  &lt;line id=&quot;centerline&quot; x1=&quot;-40&quot; y1=&quot;468&quot; x2=&quot;840&quot; y2=&quot;468&quot; stroke=&quot;#f7d54a&quot; stroke-width=&quot;6&quot; stroke-dasharray=&quot;45 35&quot;/&gt;
+
+  &lt;!-- Shadow under bicycle --&gt;
+  &lt;ellipse cx=&quot;410&quot; cy=&quot;443&quot; rx=&quot;165&quot; ry=&quot;8&quot; fill=&quot;#000000&quot; opacity=&quot;0.15&quot;/&gt;
+
+  &lt;!-- ================= RIDER (bounces) ================= --&gt;
+  &lt;g id=&quot;rider&quot;&gt;
+
+    &lt;!-- Rear wheel --&gt;
+    &lt;g&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;398&quot; r=&quot;42&quot; fill=&quot;none&quot; stroke=&quot;#2f3237&quot; stroke-width=&quot;8&quot;/&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;398&quot; r=&quot;35&quot; fill=&quot;none&quot; stroke=&quot;#8f98a3&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g stroke=&quot;#aab3bd&quot; stroke-width=&quot;2&quot;&gt;
+        &lt;line x1=&quot;300&quot; y1=&quot;363&quot; x2=&quot;300&quot; y2=&quot;433&quot;/&gt;
+        &lt;line x1=&quot;265&quot; y1=&quot;398&quot; x2=&quot;335&quot; y2=&quot;398&quot;/&gt;
+        &lt;line x1=&quot;275&quot; y1=&quot;373&quot; x2=&quot;325&quot; y2=&quot;423&quot;/&gt;
+        &lt;line x1=&quot;325&quot; y1=&quot;373&quot; x2=&quot;275&quot; y2=&quot;423&quot;/&gt;
+        &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 300 398&quot; to=&quot;360 300 398&quot; dur=&quot;0.9s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;/g&gt;
+      &lt;circle cx=&quot;300&quot; cy=&quot;398&quot; r=&quot;5&quot; fill=&quot;#444&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- Front wheel --&gt;
+    &lt;g&gt;
+      &lt;circle cx=&quot;520&quot; cy=&quot;398&quot; r=&quot;42&quot; fill=&quot;none&quot; stroke=&quot;#2f3237&quot; stroke-width=&quot;8&quot;/&gt;
+      &lt;circle cx=&quot;520&quot; cy=&quot;398&quot; r=&quot;35&quot; fill=&quot;none&quot; stroke=&quot;#8f98a3&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g stroke=&quot;#aab3bd&quot; stroke-width=&quot;2&quot;&gt;
+        &lt;line x1=&quot;520&quot; y1=&quot;363&quot; x2=&quot;520&quot; y2=&quot;433&quot;/&gt;
+        &lt;line x1=&quot;485&quot; y1=&quot;398&quot; x2=&quot;555&quot; y2=&quot;398&quot;/&gt;
+        &lt;line x1=&quot;495&quot; y1=&quot;373&quot; x2=&quot;545&quot; y2=&quot;423&quot;/&gt;
+        &lt;line x1=&quot;545&quot; y1=&quot;373&quot; x2=&quot;495&quot; y2=&quot;423&quot;/&gt;
+        &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 520 398&quot; to=&quot;360 520 398&quot; dur=&quot;0.9s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+      &lt;/g&gt;
+      &lt;circle cx=&quot;520&quot; cy=&quot;398&quot; r=&quot;5&quot; fill=&quot;#444&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- Chain --&gt;
+    &lt;g stroke=&quot;#7c828c&quot; stroke-width=&quot;3&quot;&gt;
+      &lt;line x1=&quot;300&quot; y1=&quot;392&quot; x2=&quot;394&quot; y2=&quot;386&quot;/&gt;
+      &lt;line x1=&quot;300&quot; y1=&quot;404&quot; x2=&quot;394&quot; y2=&quot;410&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- Frame --&gt;
+    &lt;g fill=&quot;none&quot; stroke=&quot;#e74c3c&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot;&gt;
+      &lt;path d=&quot;M300 398 L395 398 L358 308&quot;/&gt;
+      &lt;path d=&quot;M395 398 L487 315&quot;/&gt;
+      &lt;path d=&quot;M358 308 L487 315&quot;/&gt;
+      &lt;path d=&quot;M487 315 L520 398&quot;/&gt;
+    &lt;/g&gt;
+    &lt;!-- Handlebar --&gt;
+    &lt;path d=&quot;M487 315 L483 296 L470 290&quot; fill=&quot;none&quot; stroke=&quot;#2f3237&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/&gt;
+    &lt;!-- Saddle --&gt;
+    &lt;rect x=&quot;336&quot; y=&quot;296&quot; width=&quot;40&quot; height=&quot;9&quot; rx=&quot;4.5&quot; fill=&quot;#2f3237&quot;/&gt;
+
+    &lt;!-- Crank + pedals + chainring --&gt;
+    &lt;g&gt;
+      &lt;circle cx=&quot;395&quot; cy=&quot;398&quot; r=&quot;13&quot; fill=&quot;none&quot; stroke=&quot;#565d66&quot; stroke-width=&quot;3&quot;/&gt;
+      &lt;line x1=&quot;395&quot; y1=&quot;398&quot; x2=&quot;395&quot; y2=&quot;414&quot; stroke=&quot;#2f3237&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;rect x=&quot;385&quot; y=&quot;411&quot; width=&quot;20&quot; height=&quot;6&quot; rx=&quot;3&quot; fill=&quot;#2f3237&quot;/&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; from=&quot;0 395 398&quot; to=&quot;360 395 398&quot; dur=&quot;1s&quot; repeatCount=&quot;indefinite&quot;/&gt;
+    &lt;/g&gt;
+
+    &lt;!-- Far leg (pedaling, phase-shifted) --&gt;
+    &lt;path fill=&quot;none&quot; stroke=&quot;#d68910&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;
+          d=&quot;M348 282 L385 335 L411 398&quot;&gt;
+      &lt;animate attributeName=&quot;d&quot; dur=&quot;1s&quot; repeatCount=&quot;indefinite&quot; begin=&quot;-0.5s&quot;
+        calcMode=&quot;linear&quot; keyTimes=&quot;0;0.25;0.5;0.75;1&quot;
+        values=&quot;M348 282 L385 335 L411 398;
+                M348 282 L378 345 L395 414;
+                M348 282 L368 332 L379 398;
+                M348 282 L382 330 L395 382;
+                M348 282 L385 335 L411 398&quot;/&gt;
+    &lt;/path&gt;
+
+    &lt;!-- Pelican tail --&gt;
+    &lt;path d=&quot;M305 250 L256 232 L298 270 Z&quot; fill=&quot;#f0f0f0&quot;/&gt;
+
+    &lt;!-- Pelican body --&gt;
+    &lt;ellipse cx=&quot;350&quot; cy=&quot;252&quot; rx=&quot;48&quot; ry=&quot;36&quot; fill=&quot;#ffffff&quot;/&gt;
+    &lt;path d=&quot;M318 258 Q345 285 385 272 Q360 288 328 278 Z&quot; fill=&quot;#e3e6e8&quot;/&gt;
+
+    &lt;!-- Wing reaching handlebar --&gt;
+    &lt;path d=&quot;M368 246 Q435 258 492 296&quot; fill=&quot;none&quot; stroke=&quot;#eef0f1&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+    &lt;path d=&quot;M330 240 Q360 262 392 258 Q362 268 332 254 Z&quot; fill=&quot;#dfe3e6&quot;/&gt;
+
+    &lt;!-- Near leg (pedaling) --&gt;
+    &lt;path fill=&quot;none&quot; stroke=&quot;#f39c12&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;
+          d=&quot;M348 282 L385 335 L411 398&quot;&gt;
+      &lt;animate attributeName=&quot;d&quot; dur=&quot;1s&quot; repeatCount=&quot;indefinite&quot;
+        calcMode=&quot;linear&quot; keyTimes=&quot;0;0.25;0.5;0.75;1&quot;
+        values=&quot;M348 282 L385 335 L411 398;
+                M348 282 L378 345 L395 414;
+                M348 282 L368 332 L379 398;
+                M348 282 L382 330 L395 382;
+                M348 282 L385 335 L411 398&quot;/&gt;
+    &lt;/path&gt;
+
+    &lt;!-- Head + neck (gentle bob) --&gt;
+    &lt;g&gt;
+      &lt;animateTransform attributeName=&quot;transform&quot; type=&quot;rotate&quot; dur=&quot;1.6s&quot; repeatCount=&quot;indefinite&quot;
+        values=&quot;0 388 228; -3 388 228; 0 388 228; 2.5 388 228; 0 388 228&quot;/&gt;
+      &lt;path d=&quot;M368 268 Q380 218 410 194&quot; fill=&quot;none&quot; stroke=&quot;#ffffff&quot; stroke-width=&quot;20&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;!-- Beak: pouch then upper mandible --&gt;
+      &lt;path d=&quot;M424 198 Q482 232 530 202 L424 194 Z&quot; fill=&quot;#f39c12&quot;/&gt;
+      &lt;path d=&quot;M424 186 L530 202 L424 196 Z&quot; fill=&quot;#f5b041&quot;/&gt;
+      &lt;circle cx=&quot;412&quot; cy=&quot;189&quot; r=&quot;17&quot; fill=&quot;#ffffff&quot;/&gt;
+      &lt;path d=&quot;M402 174 Q406 166 414 168 Q408 172 408 178 Z&quot; fill=&quot;#e3e6e8&quot;/&gt;
+      &lt;circle cx=&quot;418&quot; cy=&quot;185&quot; r=&quot;3.4&quot; fill=&quot;#2f3237&quot;/&gt;
+      &lt;circle cx=&quot;419.4&quot; cy=&quot;183.8&quot; r=&quot;1.1&quot; fill=&quot;#ffffff&quot;/&gt;
+    &lt;/g&gt;
+
+  &lt;/g&gt;
+&lt;/svg&gt;&lt;/body&gt;&lt;/html&gt;" scrolling="no"></iframe>
+      </div>
+      <div class="metrics">
+        <div><div class="m-lbl">解码速度</div><div class="m-val">182.5 tok/s</div></div>
+        <div><div class="m-lbl">端到端耗时</div><div class="m-val">57.187 s</div></div>
+        <div><div class="m-lbl">思考 / 总 Token</div><div class="m-val">5,980 / 10,425</div></div>
+        <div><div class="m-lbl">首字 TTFT</div><div class="m-val">0.068 s</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="foot">注：两份 SVG 均为同一提示词在相同 SGLang 引擎上一次生成并直接渲染；H20-3e BF16 凭借 HBM3e 带宽与全常驻 PLE，解码速度较 PRO 5000 FP8 提升 41.6%。</p>
+  <script>
+    const btn = document.getElementById('toggleBtn');
+    let paused = false;
+    btn.addEventListener('click', () => {
+      paused = !paused;
+      ['frame-bf16', 'frame-fp8'].forEach(id => {
+        const doc = document.getElementById(id).contentDocument;
+        if (doc && doc.body) doc.body.classList.toggle('paused', paused);
+      });
+      btn.textContent = paused ? '继续动画 / Resume' : '暂停动画 / Pause';
+    });
+  </script>
+</body>
+</html>

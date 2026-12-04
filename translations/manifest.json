@@ -1748,6 +1748,12 @@
       "english_sha256": "29c3f3868861f8ad69f94e57addd1deb01438f739600082c3f3958de3cd06f8f",
       "reviewed_at": "2026-12-04T13:42:25+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/qwen4-35b-a3b-h20-bf16-day0.md": {
+      "source_sha256": "1f797e8d880e2333b507cf221d94d0f6fbc6b61457b2cc144017b0337ad98710",
+      "english_sha256": "9404fe1b065b53500de4a600f1a0e702fb8a15c0dd83593aee9e70cf2fe787f0",
+      "reviewed_at": "2026-12-04T17:07:29+00:00",
+      "review": "reviewed against source"
     }
   }
 }

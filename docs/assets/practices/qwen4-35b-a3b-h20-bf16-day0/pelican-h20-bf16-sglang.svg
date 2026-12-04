@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fc4f5"/>
+      <stop offset="1" stop-color="#d8f2ff"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9dd0"/>
+      <stop offset="1" stop-color="#5fc0e6"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .bounce{animation:bounce .5s ease-in-out infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .dashes{animation:dashmove .3s linear infinite}
+    @keyframes dashmove{to{stroke-dashoffset:80}}
+    .cloud{animation:drift linear infinite}
+    @keyframes drift{from{transform:translateX(880px)}to{transform:translateX(-420px)}}
+    .cloud1{animation-duration:42s;animation-delay:-12s}
+    .cloud2{animation-duration:55s;animation-delay:-35s}
+    .cloud3{animation-duration:34s;animation-delay:-20s}
+    .boat{animation:bob 3.2s ease-in-out infinite}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+  </style>
+
+  <!-- SKY -->
+  <rect x="0" y="0" width="800" height="340" fill="url(#sky)"/>
+
+  <!-- SUN -->
+  <g>
+    <g stroke="#ffcf33" stroke-width="5" stroke-linecap="round">
+      <animateTransform attributeName="transform" type="rotate" from="0 680 90" to="360 680 90" dur="50s" repeatCount="indefinite"/>
+      <line x1="728" y1="90" x2="744" y2="90"/>
+      <line x1="713.9" y1="123.9" x2="725.3" y2="135.3"/>
+      <line x1="680" y1="138" x2="680" y2="154"/>
+      <line x1="646.1" y1="123.9" x2="634.8" y2="135.3"/>
+      <line x1="632" y1="90" x2="616" y2="90"/>
+      <line x1="646.1" y1="56.1" x2="634.8" y2="44.8"/>
+      <line x1="680" y1="42" x2="680" y2="26"/>
+      <line x1="713.9" y1="56.1" x2="725.3" y2="44.8"/>
+    </g>
+    <circle cx="680" cy="90" r="36" fill="#ffd94a"/>
+    <circle cx="680" cy="90" r="28" fill="#ffe27a"/>
+  </g>
+
+  <!-- CLOUDS -->
+  <g class="cloud cloud1" fill="#ffffff" opacity="0.95">
+    <g transform="translate(0,80)">
+      <ellipse cx="0" cy="0" rx="46" ry="17"/>
+      <circle cx="-20" cy="-10" r="17"/>
+      <circle cx="16" cy="-13" r="21"/>
+    </g>
+  </g>
+  <g class="cloud cloud2" fill="#ffffff" opacity="0.85">
+    <g transform="translate(0,150) scale(0.7)">
+      <ellipse cx="0" cy="0" rx="46" ry="17"/>
+      <circle cx="-20" cy="-10" r="17"/>
+      <circle cx="16" cy="-13" r="21"/>
+    </g>
+  </g>
+  <g class="cloud cloud3" fill="#ffffff" opacity="0.9">
+    <g transform="translate(0,50) scale(0.55)">
+      <ellipse cx="0" cy="0" rx="46" ry="17"/>
+      <circle cx="-20" cy="-10" r="17"/>
+      <circle cx="16" cy="-13" r="21"/>
+    </g>
+  </g>
+
+  <!-- SEA -->
+  <rect x="0" y="328" width="800" height="52" fill="url(#sea)"/>
+  <g stroke="#a8e0f5" stroke-width="3" stroke-linecap="round" opacity="0.7">
+    <line x1="60" y1="348" x2="120" y2="348"/>
+    <line x1="250" y1="362" x2="300" y2="362"/>
+    <line x1="560" y1="350" x2="620" y2="350"/>
+    <line x1="700" y1="368" x2="760" y2="368"/>
+  </g>
+
+  <!-- SAILBOAT -->
+  <g class="boat">
+    <path d="M118 368 L172 368 L161 380 L129 380 Z" fill="#8c5a3c"/>
+    <line x1="146" y1="368" x2="146" y2="330" stroke="#5d4630" stroke-width="3"/>
+    <path d="M149 366 L149 332 L172 362 Z" fill="#ffffff"/>
+    <path d="M143 366 L143 338 L124 362 Z" fill="#f0f4f6"/>
+  </g>
+
+  <!-- SHORE / ROAD -->
+  <rect x="0" y="378" width="800" height="20" fill="#f2d59b"/>
+  <rect x="0" y="396" width="800" height="8" fill="#d7dade"/>
+  <rect x="0" y="402" width="800" height="98" fill="#565b66"/>
+  <line x1="0" y1="410" x2="800" y2="410" stroke="#ffffff" stroke-width="3" opacity="0.8"/>
+  <line class="dashes" x1="0" y1="458" x2="800" y2="458" stroke="#ffd94a" stroke-width="6" stroke-dasharray="45 35"/>
+
+  <!-- SHADOW -->
+  <ellipse cx="400" cy="459" rx="160" ry="9" fill="#000000" opacity="0.15"/>
+
+  <!-- RIDER + BICYCLE (bouncing) -->
+  <g class="bounce">
+
+    <!-- FAR LEG -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="14 360 300;-14 360 300;14 360 300" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur="0.9s" repeatCount="indefinite"/>
+      <path d="M360 300 L378 352 L392 398" stroke="#d97b16" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M386 392 L414 399 L386 406 Z" fill="#d97b16"/>
+    </g>
+
+    <!-- REAR WHEEL -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="0 300 400" to="360 300 400" dur="1.2s" repeatCount="indefinite"/>
+      <circle cx="300" cy="400" r="52" fill="none" stroke="#2b2b2b" stroke-width="9"/>
+      <circle cx="300" cy="400" r="43" fill="none" stroke="#cfd6dd" stroke-width="4"/>
+      <path d="M300 357 L300 443 M278.5 362.8 L321.5 437.2 M278.5 437.2 L321.5 362.8" stroke="#9aa4ad" stroke-width="3"/>
+      <circle cx="300" cy="400" r="6" fill="#6b7480"/>
+    </g>
+
+    <!-- FRONT WHEEL -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="0 500 400" to="360 500 400" dur="1.2s" repeatCount="indefinite"/>
+      <circle cx="500" cy="400" r="52" fill="none" stroke="#2b2b2b" stroke-width="9"/>
+      <circle cx="500" cy="400" r="43" fill="none" stroke="#cfd6dd" stroke-width="4"/>
+      <path d="M500 357 L500 443 M478.5 362.8 L521.5 437.2 M478.5 437.2 L521.5 362.8" stroke="#9aa4ad" stroke-width="3"/>
+      <circle cx="500" cy="400" r="6" fill="#6b7480"/>
+    </g>
+
+    <!-- FRAME -->
+    <path d="M300 400 L400 405 M300 400 L365 325 M365 325 L400 405 M365 325 L478 330 M400 405 L478 330 M480 332 L500 400" stroke="#e74c3c" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M478 330 L470 306 Q468 298 458 300" stroke="#e74c3c" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M300 396 L392 392 M300 410 L392 418" stroke="#4a4f57" stroke-width="3"/>
+    <circle cx="400" cy="405" r="15" fill="none" stroke="#98a2ab" stroke-width="4"/>
+    <ellipse cx="362" cy="320" rx="24" ry="7" fill="#333333"/>
+
+    <!-- CRANK + PEDALS -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="0 400 405" to="360 400 405" dur="0.9s" repeatCount="indefinite"/>
+      <line x1="400" y1="405" x2="424" y2="405" stroke="#2f3338" stroke-width="6" stroke-linecap="round"/>
+      <rect x="416" y="401" width="18" height="7" rx="2" fill="#1c1f22"/>
+      <line x1="400" y1="405" x2="376" y2="405" stroke="#2f3338" stroke-width="6" stroke-linecap="round"/>
+      <rect x="366" y="397" width="18" height="7" rx="2" fill="#1c1f22"/>
+    </g>
+
+    <!-- NEAR LEG -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="-14 360 300;14 360 300;-14 360 300" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur="0.9s" repeatCount="indefinite"/>
+      <path d="M360 300 L378 352 L392 398" stroke="#f28c1b" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M386 392 L414 399 L386 406 Z" fill="#f28c1b"/>
+    </g>
+
+    <!-- TAIL -->
+    <path d="M302 250 L262 230 L298 274 Z" fill="#eef3f6"/>
+
+    <!-- BODY -->
+    <ellipse cx="352" cy="262" rx="58" ry="45" fill="#ffffff" transform="rotate(-10 352 262)"/>
+    <ellipse cx="356" cy="278" rx="40" ry="22" fill="#eef3f6"/>
+
+    <!-- WING ON HANDLEBAR -->
+    <path d="M368 236 Q442 254 476 298 Q474 310 460 304 Q408 276 360 264 Z" fill="#e3ebf0"/>
+    <path d="M382 250 Q424 264 458 296 M376 258 Q414 272 446 298" stroke="#c9d6de" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+    <!-- HEAD (bobbing) -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="0 395 228;3 395 228;0 395 228;-2 395 228;0 395 228" keyTimes="0;0.25;0.5;0.75;1" dur="1.6s" repeatCount="indefinite"/>
+      <path d="M386 236 Q396 202 414 192" stroke="#ffffff" stroke-width="22" fill="none" stroke-linecap="round"/>
+      <circle cx="418" cy="186" r="21" fill="#ffffff"/>
+      <path d="M434 190 Q478 226 520 194 L436 186 Z" fill="#ffb85c"/>
+      <path d="M434 178 L524 192 L434 190 Z" fill="#f28c1b"/>
+      <circle cx="424" cy="182" r="3.5" fill="#222222"/>
+      <circle cx="425.3" cy="180.8" r="1.3" fill="#ffffff"/>
+      <path d="M398 176 A20 20 0 0 1 438 176 Z" fill="#e74c3c"/>
+      <path d="M436 174 L458 179 L436 184 Z" fill="#c0392b"/>
+      <circle cx="418" cy="157" r="3.5" fill="#c0392b"/>
+    </g>
+  </g>
+</svg>
