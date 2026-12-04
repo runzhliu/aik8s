@@ -58,6 +58,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 - [Large-Scale Kubernetes Scheduler Optimization: Queues, Plugins, Search, and Parallel Architecture](large-scale-kubernetes-scheduler-optimization.md)
 - [OpenTelemetry × Grafana: Observing Kubernetes Control Plane and Cluster State](opentelemetry-kubernetes-components-grafana.md)
 - [Pitfalls of GPU Development Platforms in the Large Model Era](gpu-notebook-platform-evolution.md)
+- [Refactoring a 9-Year Legacy Kubernetes Console Frontend with Zero Backend Changes: 399-API Alignment, Staging A/B Benchmarks, and Phased Migration](legacy-k8s-console-frontend-refactor.md)
 - [For a 4-GPU Task on an 8-GPU Node, How to Avoid Getting Fragmented GPUs Across NUMA](gpu-topology-fragmentation-scheduling.md)
 - [GPU Resource Bank and Tidal Inference Platform Practice Blueprint](gpu-resource-bank-tidal-platform.md)
 - [Kueue vs. Volcano Comparative Experiment](kueue-vs-volcano.md)

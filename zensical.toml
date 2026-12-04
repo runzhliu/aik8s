@@ -245,6 +245,7 @@ nav = [
       {"Volcano 企业落地的业务前提" = "ai-k8s/practices/volcano-scheduler-enterprise-limits.md"},
       {"Kubernetes 还是 Slurm" = "ai-k8s/practices/kubernetes-vs-slurm.md"},
       {"大模型时代 GPU 开发平台踩坑记" = "ai-k8s/practices/gpu-notebook-platform-evolution.md"},
+      {"零后端改动重构容器云控制台前端" = "ai-k8s/practices/legacy-k8s-console-frontend-refactor.md"},
       {"KubeVirt 单节点桌面实战" = "ai-k8s/practices/kubevirt-local-desktop-lab.md"},
       {"KubeVirt + RBD Notebook" = "ai-k8s/practices/kubevirt-rbd-notebook.md"},
       {"Spot GPU 恢复实验" = "ai-k8s/practices/spot-checkpoint.md"},

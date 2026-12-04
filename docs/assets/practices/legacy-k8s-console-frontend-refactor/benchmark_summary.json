@@ -1,0 +1,79 @@
+{
+  "slug": "legacy-k8s-console-frontend-refactor",
+  "date": "2026-12-04",
+  "environment": {
+    "description": "Same-backend Staging A/B measurement (zero backend code changes)",
+    "clusters": 15,
+    "domains": 4874,
+    "sample_cluster_nodes": 271,
+    "sample_domain_pods": 161,
+    "legacy_stack": "Vue 2 + ElementUI + Webpack (monolithic bundle)",
+    "next_stack": "React 19 + TypeScript 5.8 + Vite 6 (route lazy-splitting + readCache)"
+  },
+  "inventory": {
+    "legacy_api_total": 399,
+    "aligned_api_total": 399,
+    "legacy_forms_total": 225,
+    "aligned_forms_total": 225,
+    "legacy_exports_total": 6,
+    "aligned_exports_total": 6,
+    "prod_log_window_days": 90,
+    "prod_log_requests_millions": 9.38,
+    "prod_72h_api_requests": 412628,
+    "prod_72h_static_requests": 28304
+  },
+  "bundles": {
+    "js_decoded_kb": { "legacy": 10455.2, "next": 447.4 },
+    "js_gzip_kb": { "legacy": 2507.2, "next": 159.0 },
+    "css_decoded_kb": { "legacy": 1103.5, "next": 84.7 },
+    "css_gzip_kb": { "legacy": 614.8, "next": 20.4 },
+    "total_static_decoded_kb": { "legacy": 11558.8, "next": 532.1 },
+    "cold_serial_fetch_ms": { "legacy": 5035, "next": 366 }
+  },
+  "pages": [
+    {
+      "id": "overview",
+      "cn": "首页总览",
+      "en": "Overview",
+      "dcl_ms": { "legacy": 370, "next": 114 },
+      "cold_dcl_ms": { "legacy": 5699, "next": 288 },
+      "settled_ms": { "legacy": 9933, "next": 2614 }
+    },
+    {
+      "id": "clusters",
+      "cn": "多云集群列表",
+      "en": "Cluster List",
+      "dcl_ms": { "legacy": 335, "next": 165 },
+      "settled_ms": { "legacy": 8233, "next": 894 }
+    },
+    {
+      "id": "nodes",
+      "cn": "271 节点列表",
+      "en": "271-Node List",
+      "dcl_ms": { "legacy": 326, "next": 85 },
+      "settled_ms": { "legacy": 8876, "next": 2983 }
+    },
+    {
+      "id": "domain_detail",
+      "cn": "161 实例详情",
+      "en": "161-Pod Detail",
+      "dcl_ms": { "legacy": 416, "next": 102 },
+      "settled_ms": { "legacy": 7433, "next": 3143 },
+      "api_count": { "legacy": 46, "next": 26 },
+      "dom_nodes": { "legacy": 2344, "next": 798 }
+    },
+    {
+      "id": "sdn_hosts",
+      "cn": "SDN 主机列表",
+      "en": "SDN Hosts",
+      "dcl_ms": { "legacy": 502, "next": 123 },
+      "settled_ms": { "legacy": 6682, "next": 5204 },
+      "revisit_ms": { "legacy": 815, "next": 0 },
+      "revisit_apis": { "legacy": 3, "next": 0 }
+    }
+  ],
+  "stability": {
+    "next_6pages_total_apis": 164,
+    "next_6pages_http_errors": 0
+  }
+}

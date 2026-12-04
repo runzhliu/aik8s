@@ -242,5 +242,6 @@
   "沙箱创建成功，通知为何还会失败？CubeSandbox 日志、Webhook 与 Trace 实测": "Why Can a Webhook Fail After a Sandbox Is Created? CubeSandbox Logs, Delivery, and Tracing",
   "单卡 L20 混合架构 Multi-LoRA 与 544-Token 缓存": "Single-L20 Hybrid Multi-LoRA & 544-Token Prefix Cache",
   "低利用率 GPU 推理服务治理实战": "Low-Util GPU Inference Governance Audit",
-  "144 卡 P800 SGLang PD 分离生产观测": "144-Card P800 SGLang PD Production Observation"
+  "144 卡 P800 SGLang PD 分离生产观测": "144-Card P800 SGLang PD Production Observation",
+  "零后端改动重构容器云控制台前端": "Zero-Backend Kubernetes Console Frontend Refactor"
 }
