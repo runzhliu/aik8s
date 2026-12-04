@@ -164,6 +164,7 @@
   "MiniMax H3 Image：单卡 H20-3e 实测": "MiniMax H3 Image: Single-H20-3e Benchmark",
   "MiniMax-Music3 + 大模型作词": "MiniMax-Music3 + Large Model Lyric Writing",
   "Qwen-Image-2.1：单卡 L20 双引擎实测": "Qwen-Image-2.1: Single-GPU L20 Dual-Engine Benchmark",
+  "Qwen4-35B-A3B BF16：双卡 H20-3e TP=2 对比实测": "Qwen4-35B-A3B BF16: 2× H20-3e TP=2 vs. TP=1 Benchmark",
   "Qwen4-35B-A3B BF16 Day 0：单卡 H20-3e 实测": "Qwen4-35B-A3B BF16 Day 0: Single H20-3e Benchmark",
   "Qwen4-35B-A3B-FP8 Day 0：单卡 PRO 5000 实测": "Qwen4-35B-A3B-FP8 Day 0: Single PRO 5000 Benchmark",
   "Qwen3.8-2.4T-A95B-FP8 Day 0：32×H20-3e 实测": "Qwen3.8-2.4T-A95B-FP8 Day 0: 32×H20-3e Benchmark",

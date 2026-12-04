@@ -1754,6 +1754,12 @@
       "english_sha256": "9404fe1b065b53500de4a600f1a0e702fb8a15c0dd83593aee9e70cf2fe787f0",
       "reviewed_at": "2026-12-04T17:07:29+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/qwen4-35b-a3b-h20-tp2-vs-tp1.md": {
+      "source_sha256": "93f9b434fa7bf908a1f4f6af10f9ba10a0022a386c9a6582ac2c8ad5957bd76f",
+      "english_sha256": "e01334c2333d27e103d4fe036d842a2c0d1c5894a7b59a988ff0466586dd8ea6",
+      "reviewed_at": "2026-12-04T20:37:57+00:00",
+      "review": "reviewed against source"
     }
   }
 }
