@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "9f8c4860a892d6b863dbd12a67f0a2f5696e2151b76f0a06390401f5acd19689",
-      "english_sha256": "e08df5e98cf78779314fc274178c2a41746bc4e8deaf06164aba1369034c7ebf",
-      "reviewed_at": "2026-12-04T06:17:20Z",
+      "source_sha256": "fce99e1c0f34459173e7e02e2557dbe890556cb958f0ef9e29750a9beae0ed31",
+      "english_sha256": "c2f2569093e5d6c6619a30915b251b2fe858ef8b7bfd67c65c98050a10c996d4",
+      "reviewed_at": "2026-12-04T06:41:10Z",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1738,9 +1738,9 @@
       "review": "reviewed against source"
     },
     "ai-k8s/practices/legacy-k8s-console-frontend-refactor.md": {
-      "source_sha256": "2c05c2fdf70ece59dd74ed9446f500fb44172a8bb48791a361627ccf74c0a961",
-      "english_sha256": "365a294e7b76d67df1f934076a82208377cf69aefe18ae63e4e82e113b46f298",
-      "reviewed_at": "2026-12-04T06:20:16Z",
+      "source_sha256": "b1227f88ea4a30fcc113e206dc5efa71321acfa8d721c1b0d023d2e0d51df113",
+      "english_sha256": "4bc19df7d2eca51ac685d7a7fb29be96539411da42c1da640b7b5c3fa778b28e",
+      "reviewed_at": "2026-12-04T06:41:10Z",
       "review": "reviewed against source"
     }
   }

@@ -58,7 +58,7 @@ last_reviewed: 2026-10-29
 - [大规模 Kubernetes 调度器优化：队列、插件、搜索与并行架构](large-scale-kubernetes-scheduler-optimization.md)
 - [OpenTelemetry × Grafana：观测 Kubernetes 控制面与集群状态](opentelemetry-kubernetes-components-grafana.md)
 - [大模型时代 GPU 开发平台踩坑记](gpu-notebook-platform-evolution.md)
-- [不动一行后端代码重构 9 年容器云控制台前端：399 接口对齐、Staging 同源实测与渐进迁移实践](legacy-k8s-console-frontend-refactor.md)
+- [AI 时代不必再“谈重构色变”：零后端改动重构 9 年容器云控制台前端的策略与实测](legacy-k8s-console-frontend-refactor.md)
 - [8 卡节点的四卡任务，如何避免拿到跨 NUMA 的碎片 GPU](gpu-topology-fragmentation-scheduling.md)
 - [GPU 资源银行与潮汐推理平台实践蓝图](gpu-resource-bank-tidal-platform.md)
 - [Kueue 与 Volcano 对比实验](kueue-vs-volcano.md)
