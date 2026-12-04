@@ -1738,9 +1738,9 @@
       "review": "reviewed against source"
     },
     "ai-k8s/practices/legacy-k8s-console-frontend-refactor.md": {
-      "source_sha256": "b1227f88ea4a30fcc113e206dc5efa71321acfa8d721c1b0d023d2e0d51df113",
-      "english_sha256": "4bc19df7d2eca51ac685d7a7fb29be96539411da42c1da640b7b5c3fa778b28e",
-      "reviewed_at": "2026-12-04T06:41:10Z",
+      "source_sha256": "09f314d68b6061287f5c81955d9156e291266e045d93a436e785fd8dc20f9b0c",
+      "english_sha256": "4753f4d351a4060411a5cbc1543d40d094150f94b8df53d56bd4b63b3098917d",
+      "reviewed_at": "2026-12-04T06:43:44Z",
       "review": "reviewed against source"
     }
   }
