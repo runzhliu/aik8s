@@ -673,17 +673,6 @@
       "核对官方价格": "Check official prices"
     }
   },
-  "assets/images/cubesandbox-sft-practice/pass-rates.svg": {
-    "source_sha256": "554d4c0c17cddfed0bfe8ff5c418d8965d726ba43eb29ebee632ed1e59062522",
-    "strings": {
-      "同一批 200 题：微调前后通过率": "Pass rate on the same 200 tasks",
-      "单卡 L20 · 3 轮 · 单次实验 · 各组训练步数不同": "Single L20 · 3 epochs · one run · unequal training steps",
-      "原模型": "Base model",
-      "100 条训练样本": "100 training samples",
-      "200 条训练样本": "200 training samples",
-      "373 条训练样本": "373 training samples"
-    }
-  },
   "assets/images/serverless-overview/platform.svg": {
     "source_sha256": "99cbd72eca7f591facabf96a67f3ce99a2ba2296073437c3a9f05a306809a3fe",
     "strings": {
