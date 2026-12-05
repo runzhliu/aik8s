@@ -1760,6 +1760,12 @@
       "english_sha256": "e01334c2333d27e103d4fe036d842a2c0d1c5894a7b59a988ff0466586dd8ea6",
       "reviewed_at": "2026-12-04T20:37:57+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/kubernetes-138-rc0-hands-on.md": {
+      "source_sha256": "980793aea402bddd4888d80e993163af2a09e88cc2172f8e3ecba00a9f461f51",
+      "english_sha256": "a9498604e5ca1fcf381ffacd5fa26fb0f4a5af82f7855c82c09d06ec72b41ff2",
+      "reviewed_at": "2026-12-05T08:33:30+00:00",
+      "review": "reviewed against source"
     }
   }
 }

@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-05",
+  "cluster": {
+    "upgraded_from": "v1.37.2",
+    "upgraded_to": "v1.38.0-rc.0",
+    "go_version": "go1.27.4",
+    "nodes": 3,
+    "arch": "linux/amd64",
+    "os": "Anolis OS 8.8 (Linux 5.10, cgroup v2 unified hierarchy)",
+    "container_runtime": "containerd://2.4.2",
+    "etcd": {
+      "from": "3.7.0-0",
+      "to": "3.7.3-0"
+    },
+    "coredns": {
+      "from": "v1.14.6",
+      "to": "v1.15.0"
+    },
+    "pause": "3.10.2",
+    "cni": "Cilium v1.16.1 (kube-proxy disabled)"
+  },
+  "ga_feature_gates_verified": [
+    "PodLevelResources",
+    "InPlacePodLevelResourcesVerticalScaling",
+    "DRAPartitionableDevices",
+    "DRADeviceBindingConditions",
+    "PodLevelResourcesFixDefaulting",
+    "PodLevelResourcesFixKubeletQOSClass"
+  ],
+  "lab1_pod_level_resources": {
+    "qos_class_pod_level_shared": "Guaranteed",
+    "qos_class_container_split": "Guaranteed",
+    "cgroup_v2_pod_level_shared": {
+      "pod_cpu_max": "100000 100000",
+      "pod_memory_max": 536870912,
+      "app_cpu_max": "100000 100000",
+      "sidecar_cpu_max": "100000 100000"
+    },
+    "cgroup_v2_container_split": {
+      "pod_cpu_max": "100000 100000",
+      "pod_memory_max": 536870912,
+      "app_cpu_max": "50000 100000",
+      "sidecar_cpu_max": "50000 100000"
+    },
+    "burst_600mb_sha256": {
+      "container-level-split": {
+        "rounds_ms": [
+          5776,
+          5592,
+          5546
+        ],
+        "median_ms": 5592
+      },
+      "pod-level-shared": {
+        "rounds_ms": [
+          2781,
+          2835,
+          2840
+        ],
+        "median_ms": 2835
+      },
+      "burst_speedup": 1.97
+    }
+  },
+  "lab2_inplace_pod_resize": {
+    "single_worker_600mb": [
+      {
+        "step": "scale_down_500m_256Mi",
+        "cpu": "500m",
+        "memory": "256Mi",
+        "cgroup_converge_ms": 1119.7,
+        "restart_count": 0,
+        "container_id_unchanged": true,
+        "cpu_max": "50000 100000",
+        "memory_max": 268435456,
+        "median_ms": 5758,
+        "rounds_ms": [
+          5786,
+          5758,
+          5731
+        ],
+        "throughput_mb_s": 104.2
+      },
+      {
+        "step": "scale_up_2000m_1Gi",
+        "cpu": "2",
+        "memory": "1Gi",
+        "cgroup_converge_ms": 1315.6,
+        "restart_count": 0,
+        "container_id_unchanged": true,
+        "cpu_max": "200000 100000",
+        "memory_max": 1073741824,
+        "median_ms": 2587,
+        "rounds_ms": [
+          2594,
+          2587,
+          2585
+        ],
+        "throughput_mb_s": 231.9
+      },
+      {
+        "step": "scale_steady_1000m_512Mi",
+        "cpu": "1",
+        "memory": "512Mi",
+        "cgroup_converge_ms": 1206.7,
+        "restart_count": 0,
+        "container_id_unchanged": true,
+        "cpu_max": "100000 100000",
+        "memory_max": 536870912,
+        "median_ms": 2855,
+        "rounds_ms": [
+          2856,
+          2855,
+          2796
+        ],
+        "throughput_mb_s": 210.2
+      }
+    ],
+    "parallel_2worker_800mb": [
+      {
+        "cpu": "500m",
+        "mem": "256Mi",
+        "conv_ms": 892.8,
+        "rounds_ms": [
+          7646,
+          7526,
+          7606
+        ],
+        "median_ms": 7606,
+        "throughput_mb_s": 105.2,
+        "restartCount": 0,
+        "same_cid": true
+      },
+      {
+        "cpu": "1",
+        "mem": "512Mi",
+        "conv_ms": 858.1,
+        "rounds_ms": [
+          3705,
+          3694,
+          3704
+        ],
+        "median_ms": 3704,
+        "throughput_mb_s": 216.0,
+        "restartCount": 0,
+        "same_cid": true
+      },
+      {
+        "cpu": "2",
+        "mem": "1Gi",
+        "conv_ms": 840.5,
+        "rounds_ms": [
+          1868,
+          1875,
+          1865
+        ],
+        "median_ms": 1868,
+        "throughput_mb_s": 428.3,
+        "restartCount": 0,
+        "same_cid": true
+      }
+    ]
+  },
+  "lab3_dra": {
+    "lab3a_partitionable": {
+      "mig1": {
+        "node": "worker-2",
+        "device": [
+          "gpu0-mig-a"
+        ],
+        "sched_ms": 227.4
+      },
+      "mig2": {
+        "node": "worker-2",
+        "device": [
+          "gpu0-mig-b"
+        ],
+        "sched_ms": 248.5
+      },
+      "full0_blocked_while_partitioned": {
+        "node": null,
+        "alloc": [],
+        "reason": [
+          "False",
+          "Unschedulable",
+          "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 cannot allocate all claims. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+        ]
+      },
+      "full0_after_release": {
+        "node": "worker-2",
+        "device": [
+          "gpu0-full"
+        ],
+        "sched_ms": 222.0
+      }
+    },
+    "lab3b_binding_conditions": {
+      "before_fabric_ready": {
+        "node": null,
+        "claim_allocated_device": [
+          "gpu1-nvlink-gated"
+        ],
+        "reserved_count": 1
+      },
+      "after_fabric_ready": {
+        "node": "worker-2",
+        "bind_ms": 1923.3
+      },
+      "fabric_failed_abort": {
+        "node_before": null,
+        "alloc_before": [
+          "gpu1-nvlink-gated"
+        ],
+        "node_after": null,
+        "alloc_after": [
+          "gpu1-nvlink-gated"
+        ],
+        "events": [
+          "FailedScheduling           0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 cannot allocate all claims. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+          "BindingConditionsPending   waiting for binding conditions for device on node worker-2",
+          "FailedScheduling           running PreBind plugin \"DynamicResources\": device binding failed: claim=claim-fabric-fail, reason=FabricLinkError, message=\"Simulated NVLink fabric attachment failure\""
+        ]
+      }
+    }
+  },
+  "lab4_cli_and_streaming": {
+    "kuberc_api_version": "kubectl.config.k8s.io/v1",
+    "kuberc_alias_verified": true,
+    "kuberc_flag_order_note": "Global flags such as --context must follow the kuberc alias name",
+    "kuberc_legacy_name_error": "strict decoding error: unknown field \"credentialPluginAllowlist[0].name\"",
+    "websocket_exec_with_legacy_optout_false": {
+      "env": "KUBECTL_REMOTE_COMMAND_WEBSOCKETS=false",
+      "http_status": "101 Switching Protocols",
+      "subprotocol": "v5.channel.k8s.io",
+      "latency_ms": 204,
+      "result": "ws-ok"
+    }
+  },
+  "lab5_kep4033_cri_cgroup_driver": {
+    "static_cgroupDriver_removed_from_cm": true,
+    "containerRuntimeEndpoint_preserved": "unix:///run/custom-containerd/containerd.sock",
+    "failCgroupV1": true,
+    "discovered_cgroupDriver": "systemd",
+    "all_3_nodes_ready": true
+  }
+}
