@@ -1772,6 +1772,12 @@
       "english_sha256": "564e446e9596e1bc84d6f042e1e16fdc27639ed51c79d6ccc6b1c8c2776ee794",
       "reviewed_at": "2026-12-09T02:17:57+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/ai-buddy-agentify-legacy-ai-platform.md": {
+      "source_sha256": "597ab7061c21535478e2587eb38e22418832e0078b5d5238c954d243e5aaaf55",
+      "english_sha256": "974d90f19a4b6cb94d23e49633b05992f92d82312bc58e804fbf7b5c61a51f4b",
+      "reviewed_at": "2026-12-09T13:06:00+00:00",
+      "review": "reviewed against source"
     }
   }
 }

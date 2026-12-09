@@ -210,6 +210,7 @@ nav = [
       {"MiniMax-Music3 + 大模型作词" = "ai-k8s/practices/minimax-music3-sglang-omni.md"},
       {"Qwen3-TTS 部署与文章旁白" = "ai-k8s/practices/qwen3-tts-article-narration.md"},
       {"Qwen-Image-2.1：单卡 L20 双引擎实测" = "ai-k8s/practices/qwen-image21-l20-benchmark.md"},
+      {"以 AI-Buddy 为例：传统 AI 平台 Agent 化实践" = "ai-k8s/practices/ai-buddy-agentify-legacy-ai-platform.md"},
       {"Qwen4-35B-A3B-FP8 替换 Qwen3.8-27B 收益评估" = "ai-k8s/practices/qwen4-35b-a3b-fp8-replace-qwen38-roi.md"},
       {"Qwen4-35B-A3B BF16：双卡 H20-3e TP=2 对比实测" = "ai-k8s/practices/qwen4-35b-a3b-h20-tp2-vs-tp1.md"},
       {"Qwen4-35B-A3B BF16 Day 0：单卡 H20-3e 实测" = "ai-k8s/practices/qwen4-35b-a3b-h20-bf16-day0.md"},

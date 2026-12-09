@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 900px; height: 383px; overflow: hidden;
+  background: #F7FAFF;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.cover {
+  width: 900px; height: 383px; position: relative;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 42px 28px 50px;
+  background:
+    radial-gradient(circle at 82% 20%, rgba(123, 97, 255, 0.12) 0%, rgba(123, 97, 255, 0) 48%),
+    radial-gradient(circle at 18% 88%, rgba(66, 133, 244, 0.10) 0%, rgba(66, 133, 244, 0) 46%),
+    linear-gradient(135deg, #F8FAFF 0%, #FFFFFF 55%, #F5F3FF 100%);
+}
+.dot-grid {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(66, 133, 244, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+}
+.rail {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+  background: linear-gradient(180deg, #4285F4 0%, #7B61FF 58%, #A142F4 100%);
+}
+.left {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; justify-content: center;
+  max-width: 515px;
+}
+.kicker {
+  display: inline-flex; align-items: center; gap: 7px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #E8F0FE;
+  border: 1px solid #C6DAFC;
+  font-size: 13.5px; font-weight: 700; color: #1A73E8;
+  letter-spacing: 0.04em;
+  margin-bottom: 16px;
+}
+.hero {
+  font-size: 50px; font-weight: 800; line-height: 1.08;
+  letter-spacing: -0.025em;
+  background: linear-gradient(90deg, #1A73E8 0%, #5E35B1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.sub1 {
+  font-size: 31px; font-weight: 700; color: #1E2538;
+  line-height: 1.28; margin-top: 10px; letter-spacing: -0.015em;
+}
+.pills {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px;
+}
+.pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 600;
+  background: #FFFFFF; border: 1px solid #D8E2F8; color: #3B4968;
+  box-shadow: 0 2px 5px rgba(26, 115, 232, 0.06);
+}
+.pill.hi {
+  background: #F1EDFF; border-color: #D0C4FF; color: #5E35B1;
+}
+.right {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.panel {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #DCE6FA;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 10px 28px rgba(30, 64, 175, 0.08), 0 2px 6px rgba(30, 64, 175, 0.04);
+  position: relative;
+}
+.grid {
+  display: grid; grid-template-columns: repeat(2, 128px); gap: 12px;
+}
+.tile {
+  height: 92px; background: #FFFFFF;
+  border: 1.5px solid #E2E8F6; border-radius: 12px;
+  padding: 10px 10px 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  position: relative; overflow: hidden;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.tile-bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+.t1 { font-size: 15px; font-weight: 700; color: #1E2538; line-height: 1.15; }
+.t2 { font-size: 12px; font-weight: 500; color: #5F6B85; line-height: 1.15; }
+.caption {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 700; color: #5E35B1;
+  letter-spacing: 0.02em;
+}
+</style></head><body>
+<div class="cover">
+  <div class="dot-grid"></div>
+  <div class="rail"></div>
+  <div class="left">
+    <div class="kicker"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#4285F4"/></svg><span>AI-K8S 架构工程</span></div>
+    <div class="hero">AI-Buddy 实战</div>
+    <div class="sub1">传统 AI 平台，如何 Agent 化？</div>
+    <div class="pills">
+      <span class="pill">Chrome 插件冷启</span>
+      <span class="pill hi">Daemon 融合底座</span>
+      <span class="pill">静默热更</span>
+      <span class="pill hi">双飞轮 RSI</span>
+    </div>
+  </div>
+  <div class="right">
+    <div class="panel">
+      <div class="grid">
+        <div class="tile"><div class="tile-bar" style="background:#4285F4"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#1A73E8" stroke-width="2"/><line x1="15" y1="4" x2="15" y2="20" stroke="#1A73E8" stroke-width="2"/><circle cx="18.5" cy="9.5" r="1.2" fill="#4285F4"/></svg><div class="t1">插件零改造</div><div class="t2">L1 顺习惯冷启</div></div>
+        <div class="tile"><div class="tile-bar" style="background:#7B61FF"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" stroke="#5E35B1" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="#7B61FF"/></svg><div class="t1">独立控制面</div><div class="t2">L2 预取与门禁</div></div>
+        <div class="tile"><div class="tile-bar" style="background:#1E8E7E"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" stroke="#0F766E" stroke-width="2" stroke-linecap="round"/><path d="M17.5 3.5V7H14M6.5 20.5V17H10" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="t1">Daemon 网格</div><div class="t2">L3 静默热更新</div></div>
+        <div class="tile"><div class="tile-bar" style="background:#A142F4"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#6B4EFF"/></svg><div class="t1">双飞轮 RSI</div><div class="t2">L4 经验自进化</div></div>
+      </div>
+    </div>
+    <div class="caption">不重写老平台 · 长出 Agent-Native 操作层</div>
+  </div>
+</div>
+</body></html>
