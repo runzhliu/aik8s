@@ -1,0 +1,134 @@
+{
+  "metadata": {
+    "analysis_date": "2026-12-09",
+    "hardware_platform": "NVIDIA RTX PRO 5000 72GB Blackwell (SM120)",
+    "baseline_model": "Qwen3.8-27B-FP8 (27B Dense, TP=2)",
+    "candidate_model": "Qwen/Qwen4-35B-A3B-FP8 (35B MoE + 20B PLE + 2B MTP, 3B Active, TP=1)",
+    "notes": "All production workload figures are anonymized enterprise AI Agent platform telemetry (3-hour daytime window and 5-day gateway aggregates). All Qwen4-35B-A3B-FP8 throughput and 1M NIAH figures come from single-card RTX PRO 5000 72GB Day-0 measurements with prefix caching disabled. Public capability benchmarks come from the official Qwen/Qwen4-35B-A3B model card."
+  },
+  "public_benchmarks": [
+    {"name": "DeepSWE v1.1", "category": "Coding / Agent", "qwen38_27b": 42.2, "qwen4_35b_a3b": 61.8, "delta": 19.6, "unit": "%"},
+    {"name": "HealthBench Pro", "category": "Domain Reasoning", "qwen38_27b": 29.8, "qwen4_35b_a3b": 47.4, "delta": 17.6, "unit": "%"},
+    {"name": "Terminal Bench 4.1", "category": "Terminal Agent", "qwen38_27b": 5.6, "qwen4_35b_a3b": 21.2, "delta": 15.6, "unit": "%"},
+    {"name": "APEX Agents v1.1", "category": "Knowledge Agent", "qwen38_27b": 47.5, "qwen4_35b_a3b": 59.0, "delta": 11.5, "unit": "%"},
+    {"name": "AutomationBench-AA", "category": "Workflow Automation", "qwen38_27b": 48.2, "qwen4_35b_a3b": 57.9, "delta": 9.7, "unit": "%"},
+    {"name": "NL2Repo", "category": "Repo Engineering", "qwen38_27b": 42.3, "qwen4_35b_a3b": 51.7, "delta": 9.4, "unit": "%"},
+    {"name": "Work360", "category": "Professional Work", "qwen38_27b": 37.1, "qwen4_35b_a3b": 42.9, "delta": 5.8, "unit": "%"},
+    {"name": "FrontierCode-AA 2.0", "category": "Software Eng.", "qwen38_27b": 14.9, "qwen4_35b_a3b": 16.1, "delta": 1.2, "unit": "%"},
+    {"name": "VideoIndex", "category": "Video Understanding", "qwen38_27b": 51.9, "qwen4_35b_a3b": 52.9, "delta": 1.0, "unit": "%"},
+    {"name": "Chartography", "category": "Chart Understanding", "qwen38_27b": 27.8, "qwen4_35b_a3b": 27.8, "delta": 0.0, "unit": "%"},
+    {"name": "GPQA", "category": "Graduate Science", "qwen38_27b": 89.2, "qwen4_35b_a3b": 86.9, "delta": -2.3, "unit": "%"}
+  ],
+  "elo_benchmark": {
+    "name": "AA-Briefcase v1.1 (Elo)",
+    "qwen38_27b": 1391,
+    "qwen4_35b_a3b": 1486,
+    "delta": 95
+  },
+  "production_baseline_qwen38": {
+    "gpus_total": 106,
+    "gpu_model": "NVIDIA RTX PRO 5000 72GB Blackwell",
+    "replicas": 53,
+    "tp_size": 2,
+    "util_3h_weighted_pct": 97.8,
+    "util_3h_p90_pct": 98.9,
+    "util_3h_peak_pct": 99.2,
+    "util_3h_zero_pct": 0.7,
+    "util_weekday_work_pct": 98.5,
+    "avg_power_w": 317.5,
+    "night_weekend_power_w": 286.6,
+    "sm_active_pct": 70.0,
+    "tensor_active_pct": 30.0,
+    "vram_used_pct": 90.1,
+    "total_output_tok_s": 14364.4,
+    "total_input_tok_s": 187831.2,
+    "per_gpu_output_tok_s": 135.5,
+    "per_gpu_input_tok_s": 1772.0,
+    "concurrent_requests_range": [692, 776],
+    "workload_mix_5d": {
+      "agent_memory_compaction": {
+        "input_share_pct": 54.3,
+        "output_share_pct": 10.2,
+        "input_output_ratio": 52.7,
+        "active_users_approx": 4450
+      },
+      "non_streaming_batch": {
+        "input_share_pct": 45.7,
+        "output_share_pct": 89.8,
+        "input_output_ratio": 5.0
+      }
+    }
+  },
+  "qwen4_single_card_measurements": {
+    "gpu_model": "1x NVIDIA RTX PRO 5000 72GB Blackwell",
+    "tp_size": 1,
+    "weights_disk_gib": 56.03,
+    "gpu_weights_gib_vllm": 37.39,
+    "host_rss_gib_sglang": 28.5,
+    "host_rss_gib_vllm": 37.15,
+    "recommended_host_ram_per_gpu_gib": [96, 128],
+    "kv_capacity_1m_tokens_vllm": 4590000,
+    "kv_capacity_1m_tokens_sglang": 4690000,
+    "niah_1m_pass_rate": "12/12 (3/3 each up to 1,020,166 tokens)",
+    "throughput_no_prefix_cache": {
+      "sglang_1k_128_c16_tok_s": 734.5,
+      "vllm_1k_128_c16_tok_s": 678.7,
+      "sglang_1k_512_c8_mtp_tok_s": 617.8,
+      "sglang_1k_512_c8_base_tok_s": 583.3,
+      "vllm_1k_512_c8_mtp_tok_s": 573.1,
+      "vllm_8k_128_c8_out_tok_s": 214.2,
+      "vllm_8k_128_c8_in_tok_s": 13709.0,
+      "vllm_128k_prefill_tok_s": 21599.0,
+      "vllm_1m_prefill_tok_s": 15995.0,
+      "single_stream_mtp_real_code_tok_s": [155.8, 196.6]
+    }
+  },
+  "reference_heavy_moe_same_card": {
+    "model_class": "552B MoE (8B/16B active, TP=8 on Pro 5000)",
+    "observed_per_gpu_output_tok_s": 67.9,
+    "observed_per_gpu_input_tok_s": 3348.0,
+    "observed_util_3h_pct": 93.4
+  },
+  "capacity_scenarios": [
+    {
+      "id": "baseline",
+      "label_cn": "现役 Qwen3.8-27B (TP=2)",
+      "label_en": "Current Qwen3.8-27B (TP=2)",
+      "total_gpus": 106,
+      "memory_pool_gpus": null,
+      "batch_pool_gpus": null,
+      "saved_gpus": 0,
+      "saving_pct": 0.0
+    },
+    {
+      "id": "conservative",
+      "label_cn": "保守情景 (单卡折算 300 tok/s)",
+      "label_en": "Conservative (300 tok/s/GPU)",
+      "total_gpus": 52,
+      "memory_pool_gpus": 14,
+      "batch_pool_gpus": 38,
+      "saved_gpus": 54,
+      "saving_pct": 50.9
+    },
+    {
+      "id": "base",
+      "label_cn": "基准情景 (拆池选引擎 + 20%余量)",
+      "label_en": "Base Case (Split Pools + 20% Headroom)",
+      "total_gpus": 42,
+      "memory_pool_gpus": 11,
+      "batch_pool_gpus": 31,
+      "saved_gpus": 64,
+      "saving_pct": 60.4
+    },
+    {
+      "id": "optimistic",
+      "label_cn": "乐观情景 (前缀缓存 + 动态合批)",
+      "label_en": "Optimistic (Prefix Cache + Batching)",
+      "total_gpus": 34,
+      "memory_pool_gpus": 9,
+      "batch_pool_gpus": 25,
+      "saved_gpus": 72,
+      "saving_pct": 67.9
+    }
+  ]
+}

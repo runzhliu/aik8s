@@ -1766,6 +1766,12 @@
       "english_sha256": "a9498604e5ca1fcf381ffacd5fa26fb0f4a5af82f7855c82c09d06ec72b41ff2",
       "reviewed_at": "2026-12-05T08:33:30+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/qwen4-35b-a3b-fp8-replace-qwen38-roi.md": {
+      "source_sha256": "518f0a1dc9801613a83d57556079b6adcf599d45cd330c2bcdc9f0a573afdb50",
+      "english_sha256": "564e446e9596e1bc84d6f042e1e16fdc27639ed51c79d6ccc6b1c8c2776ee794",
+      "reviewed_at": "2026-12-09T02:17:57+00:00",
+      "review": "reviewed against source"
     }
   }
 }
