@@ -400,7 +400,7 @@ def svg_vbar_grouped(
             by = y_of(val)
             bh = y0 - by
             top_y_group = min(top_y_group, by)
-            col = ser['color']
+            col = ser['colors'][ci] if 'colors' in ser and ci < len(ser['colors']) else ser['color']
             path = _top_rounded_path(bx, by, bar_w, bh, r=bar_r)
             if path:
                 elems.append(f'<path d="{path}" fill="{col}"/>')
@@ -500,7 +500,7 @@ def svg_hbar_grouped(
                 continue
             by = gy0 + si * (bar_h + inner_gap)
             bw = x_of(val) - pad_l
-            col = ser['color']
+            col = ser['colors'][ci] if 'colors' in ser and ci < len(ser['colors']) else ser['color']
             path = _right_rounded_path(pad_l, by, bw, bar_h, r=bar_r)
             if path:
                 elems.append(f'<path d="{path}" fill="{col}"/>')
