@@ -1,268 +1,366 @@
 #!/usr/bin/env python3
-"""Third-edition (V3) research figures for Qwen4-35B-A3B BF16 TP=2 vs TP=1 on 2x NVIDIA H20-3e 141GB (NV18 NVLink).
-
-Stylistic reference: OpenAI's public benchmark figures (white background, crisp whitespace,
-flat bars, regular/light typography, zero error bars, muted green + neutral gray series).
+"""Google DeepMind / Gemini Technical Report (4th edition) HTML + CSS + SVG figures
+for Qwen4-35B-A3B BF16 TP=2 vs TP=1 on 2x NVIDIA H20-3e 141GB (NV18 NVLink),
+rendered via Headless Chrome at 2x Retina.
 """
+from __future__ import annotations
+
 import json
+import shutil
+import sys
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from gemini_html_chart import (
+    GEM_BLUE,
+    GEM_BLUE_DEEP,
+    GEM_BLUE_SOFT,
+    GEM_IRIS,
+    GEM_IRIS_DEEP,
+    GEM_IRIS_SOFT,
+    SLATE,
+    TEAL,
+    TEAL_DEEP,
+    TEAL_SOFT,
+    esc,
+    legend_html,
+    render_html_to_png,
+    svg_vbar_grouped,
+    wrap_gemini_page,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DIR = ROOT / 'docs/assets/practices/qwen4-35b-a3b-h20-tp2-vs-tp1'
-S = 2
-W, H = 1200, 675
-
-INK = '#202020'
-MUTED = '#6E6E73'
-GRID = '#EAEAEA'
-AXIS = '#C8C8C8'
-GREEN = '#78B5A3'
-GRAY = '#C6C6CE'
+WECHAT_DIR = ROOT / 'articles/wechat/assets/qwen4-35b-a3b-h20-tp2-vs-tp1'
 
 
-def face(value: str, size: float, light: bool = False, mono: bool = False):
-    if mono:
-        path = '/System/Library/Fonts/Menlo.ttc'
-        index = 0
-    elif any('\u3400' <= x <= '\u9fff' for x in value):
-        path = '/System/Library/Fonts/Hiragino Sans GB.ttc'
-        index = 0  # W3
-    else:
-        path = '/System/Library/Fonts/HelveticaNeue.ttc'
-        index = 7 if light else 0
-    return ImageFont.truetype(path, round(size * S), index=index)
+def _save(html: str, cn: bool, stem: str) -> None:
+    suffix = 'cn' if cn else 'en'
+    out = ASSET_DIR / f'{stem}-{suffix}.png'
+    render_html_to_png(html, out)
+    # Keep WeChat CN chart copies in sync without touching covers or grafana-h20-tp2-light.png
+    if cn and WECHAT_DIR.exists():
+        shutil.copy2(out, WECHAT_DIR / out.name)
 
 
-def text(d, x, y, value, size=20, color=INK, align='left', light=False, mono=False):
-    f = face(value, size, light, mono)
-    b = d.textbbox((0, 0), value, font=f)
-    width = b[2] - b[0]
-    height = b[3] - b[1]
-    xx = x * S - (width / 2 if align == 'center' else width if align == 'right' else 0)
-    assert 0 <= xx and xx + width <= W * S, f'Text X out of bounds: {value} ({xx}, {width})'
-    assert 0 <= y * S and y * S + height <= H * S, f'Text Y out of bounds: {value} ({y*S}, {height})'
-    d.text((xx - b[0], y * S - b[1]), value, font=f, fill=color)
-
-
-def line(d, x1, y1, x2, y2, color=GRID, width=1):
-    d.line((round(x1 * S), round(y1 * S), round(x2 * S), round(y2 * S)), fill=color, width=round(width * S))
-
-
-def rect(d, x, y, w, h, color):
-    d.rectangle((round(x * S), round(y * S), round((x + w) * S), round((y + h) * S)), fill=color)
-
-
-def header(title: str, subtitle: str):
-    im = Image.new('RGB', (W * S, H * S), 'white')
-    d = ImageDraw.Draw(im)
-    text(d, 56, 36, title, 28, INK, light=True)
-    text(d, 56, 84, subtitle, 16, MUTED, light=True)
-    return im, d
-
-
-def legend(d, items, y=128):
-    for x, label, color in items:
-        rect(d, x, y + 2, 14, 14, color)
-        text(d, x + 22, y, label, 15, MUTED)
-
-
-def axis(d, left, right, top, bottom, maximum, ticks, fmt=None):
-    for v in ticks:
-        y = bottom - v / maximum * (bottom - top)
-        line(d, left, y, right, y, color=AXIS if v == 0 else GRID)
-        lbl = fmt(v) if fmt else str(v)
-        text(d, left - 12, y - 8, lbl, 14, MUTED, 'right')
-
-
-def pair_bars(d, center, bottom, height, maximum, values, width=32, gap=8, decimals=1, val_size=14, colors=(GRAY, GREEN)):
-    for j, (val, color) in enumerate(zip(values, colors)):
-        x = center + (j - 0.5) * (width + gap) - width / 2
-        h = max(val / maximum * height, 1.5)
-        rect(d, x, bottom - h, width, h, color)
-        label = f'{val:.{decimals}f}'
-        f = face(label, val_size, True, False)
-        b = d.textbbox((0, 0), label, font=f)
-        tw, th = (b[2] - b[0]) / S, (b[3] - b[1]) / S
-        ty = bottom - h - (val_size + 7)
-        rect(d, x + width / 2 - tw / 2 - 3, ty - 2, tw + 6, th + 4, 'white')
-        text(d, x + width / 2, ty, label, val_size, INK, 'center', light=True)
-
-
-def fig_kv_prefill(data, cn: bool):
+def fig_kv_prefill(data: dict, cn: bool) -> None:
     if cn:
-        im, d = header(
-            'TP=2 的两项核心红利：超线性 KV 容量与 1M 长上下文 TTFT',
-            '2x H20-3e 141GB (NV18 NVLink) 对比 1x H20-3e (TP=1) · 左右子图独立单位与刻度',
-        )
-        legend(d, [(56, '1x H20-3e (TP=1)', GRAY), (240, '2x H20-3e (TP=2, NV18)', GREEN)])
-        text(d, 72, 170, 'GPU KV Cache 总容量（百万 tokens，越高越好）', 16, INK)
-        text(d, 636, 170, '长上下文 NIAH 预填充 TTFT（秒，越低越好）', 16, INK)
+        kicker = 'QWEN4-35B-A3B BF16 · 2× H20-3e NV18 (TP=2)'
+        title = 'TP=2 的两项核心红利：超线性 KV 容量与 1M 长上下文 TTFT'
+        subtitle = '2x H20-3e 141GB (NV18 NVLink) 对比 1x H20-3e (TP=1) · 左右子图独立单位与刻度'
+        p1_title = 'GPU KV Cache 总容量（百万 tokens，越高越好）'
+        p2_title = '长上下文 NIAH 预填充 TTFT（秒，越低越好）'
         footer = '说明：SGLang 128K/512K 为热身复测值（冷启动首条含 JIT 编译约 17.7s/36.0s）；所有档位均 3/3 命中。'
     else:
-        im, d = header(
-            'Two Core Gains of TP=2: Super-Linear KV Capacity & 1M Prefill TTFT',
-            '2x H20-3e 141GB (NV18 NVLink) vs 1x H20-3e (TP=1) · Independent y-axis scales per panel',
-        )
-        legend(d, [(56, '1x H20-3e (TP=1)', GRAY), (240, '2x H20-3e (TP=2, NV18)', GREEN)])
-        text(d, 72, 170, 'Total GPU KV Cache Capacity (Million tokens, higher is better)', 16, INK)
-        text(d, 636, 170, 'Long-Context NIAH Prefill TTFT (seconds, lower is better)', 16, INK)
+        kicker = 'QWEN4-35B-A3B BF16 · 2× H20-3e NV18 (TP=2)'
+        title = 'Two Core Gains of TP=2: Super-Linear KV Capacity & 1M Prefill TTFT'
+        subtitle = '2x H20-3e 141GB (NV18 NVLink) vs 1x H20-3e (TP=1) · Independent y-axis scales per panel'
+        p1_title = 'Total GPU KV Cache Capacity (Million tokens, higher is better)'
+        p2_title = 'Long-Context NIAH Prefill TTFT (seconds, lower is better)'
         footer = 'Note: SGLang 128K/512K show warmed steady-state TTFT (cold first-call JIT was 17.7s/36.0s); all tiers 3/3 PASS.'
 
-    # Left panel: KV cache (Million tokens)
-    top, bottom = 216, 566
-    axis(d, 96, 574, top, bottom, 32, [0, 8, 16, 24, 32], lambda v: f'{v}M')
-    kv_items = [
-        ('vLLM 32K', 'nvfp4', 5.71, 18.58, '3.26x'),
-        ('vLLM 1M', 'nvfp4', 9.92, 29.49, '2.97x'),
-        ('SGLang 32K', 'BF16', 0.48, 3.46, '7.18x'),
-        ('SGLang 1M', 'FP8', 2.34, 14.10, '6.02x'),
+    legend = [
+        ('1x H20-3e (TP=1)', SLATE),
+        ('2x H20-3e (TP=2, NV18)', GEM_BLUE),
     ]
-    xs_l = [156, 276, 396, 516]
-    for x, (l1, l2, v1, v2, mult) in zip(xs_l, kv_items):
-        pair_bars(d, x, bottom, bottom - top, 32, (v1, v2), width=32, gap=8, decimals=2, val_size=13)
-        text(d, x, bottom + 12, l1, 14, INK, 'center')
-        text(d, x, bottom + 32, f'{l2} ({mult})', 12, MUTED, 'center')
 
-    # Right panel: NIAH Prefill TTFT (seconds)
-    axis(d, 668, 1146, top, bottom, 100, [0, 25, 50, 75, 100], lambda v: f'{v}s')
-    niah_items = [
-        ('vLLM', '128K', 7.86, 5.01),
-        ('SGLang', '128K', 7.90, 5.06),
-        ('vLLM', '512K', 33.54, 22.15),
-        ('SGLang', '512K', 35.95, 24.45),
-        ('vLLM', '1M', 77.69, 52.73),
-        ('SGLang', '1M', 91.11, 67.37),
-    ]
-    xs_r = [712, 792, 872, 952, 1032, 1112]
-    for x, (l1, l2, v1, v2) in zip(xs_r, niah_items):
-        pair_bars(d, x, bottom, bottom - top, 100, (v1, v2), width=24, gap=5, decimals=1, val_size=12)
-        text(d, x, bottom + 12, l1, 13, INK, 'center')
-        text(d, x, bottom + 32, l2, 12, MUTED, 'center')
+    # Left panel: KV cache (Million tokens, 0-32M)
+    left_svg = svg_vbar_grouped(
+        categories=['vLLM 32K', 'vLLM 1M', 'SGLang 32K', 'SGLang 1M'],
+        sub_labels=['nvfp4', 'nvfp4', 'BF16', 'FP8'],
+        series=[
+            {'name': 'TP=1', 'values': [5.71, 9.92, 0.48, 2.34], 'color': SLATE, 'val_fmt': '{:.2f}'},
+            {'name': 'TP=2', 'values': [18.58, 29.49, 3.46, 14.10], 'color': GEM_BLUE, 'val_fmt': '{:.2f}', 'val_color': GEM_BLUE_DEEP},
+        ],
+        y_max=34.0,
+        y_ticks=[0, 8, 16, 24, 32],
+        width=494,
+        height=392,
+        y_fmt='{:.0f}M',
+        pad_l=46,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=5.0,
+        deltas=[
+            ('3.26x', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+            ('2.97x', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+            ('7.18x', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+            ('6.02x', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+        ],
+        font_val=10.5,
+        font_cat=11.5,
+    )
 
-    text(d, 56, 636, footer, 13, MUTED)
-    suffix = 'cn' if cn else 'en'
-    out = ASSET_DIR / f'qwen4-h20-tp2-kv-prefill-{suffix}.png'
-    im.resize((W, H), Image.Resampling.LANCZOS).save(out, optimize=True)
-    print('Saved', out)
+    # Right panel: NIAH Prefill TTFT (seconds, 0-100s)
+    right_svg = svg_vbar_grouped(
+        categories=['vLLM', 'SGLang', 'vLLM', 'SGLang', 'vLLM', 'SGLang'],
+        sub_labels=['128K', '128K', '512K', '512K', '1M', '1M'],
+        series=[
+            {'name': 'TP=1', 'values': [7.86, 7.90, 33.54, 35.95, 77.69, 91.11], 'color': SLATE, 'val_fmt': '{:.1f}'},
+            {'name': 'TP=2', 'values': [5.01, 5.06, 22.15, 24.45, 52.73, 67.37], 'color': GEM_BLUE, 'val_fmt': '{:.1f}', 'val_color': GEM_BLUE_DEEP},
+        ],
+        y_max=105.0,
+        y_ticks=[0, 25, 50, 75, 100],
+        width=548,
+        height=392,
+        y_fmt='{:.0f}s',
+        pad_l=44,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=4.5,
+        deltas=[
+            ('-36%', TEAL_SOFT, TEAL_DEEP),
+            ('-36%', TEAL_SOFT, TEAL_DEEP),
+            ('-34%', TEAL_SOFT, TEAL_DEEP),
+            ('-32%', TEAL_SOFT, TEAL_DEEP),
+            ('-32%', TEAL_SOFT, TEAL_DEEP),
+            ('-26%', TEAL_SOFT, TEAL_DEEP),
+        ],
+        font_val=10.0,
+        font_cat=11.0,
+    )
+
+    body = f"""
+    <div style="display:grid;grid-template-columns:1fr 1.12fr;gap:18px;flex:1;min-height:0">
+      <div class="panel" style="padding:14px 16px 10px">
+        <div class="panel-title" style="margin-bottom:4px">{esc(p1_title)}</div>
+        <div style="flex:1;display:flex;align-items:center">{left_svg}</div>
+      </div>
+      <div class="panel" style="padding:14px 16px 10px">
+        <div class="panel-title" style="margin-bottom:4px">{esc(p2_title)}</div>
+        <div style="flex:1;display:flex;align-items:center">{right_svg}</div>
+      </div>
+    </div>
+    """
+
+    html = wrap_gemini_page(
+        kicker=kicker,
+        title=title,
+        subtitle=subtitle,
+        body_html=body,
+        footer=esc(footer),
+        legend=legend,
+    )
+    _save(html, cn, 'qwen4-h20-tp2-kv-prefill')
 
 
-def fig_throughput_mtp(data, cn: bool):
+def fig_throughput_mtp(data: dict, cn: bool) -> None:
     if cn:
-        im, d = header(
-            '双引擎 32K 输出吞吐：TP=2 (NV18) 对比 TP=1（三轮中位数）',
-            '左右子图采用统一 0-1200 tok/s 纵轴刻度 · Qwen4-35B-A3B BF16 · Baseline 与 MTP 3-step',
-        )
-        legend(d, [(56, '1x H20-3e (TP=1)', GRAY), (240, '2x H20-3e (TP=2, NV18)', GREEN)])
-        text(d, 72, 170, 'vLLM（Host PLE 分片 + nvfp4 KV，单位：tok/s）', 16, INK)
-        text(d, 636, 170, 'SGLang（全驻 HBM3e + BF16 KV，单位：tok/s）', 16, INK)
+        kicker = 'QWEN4-35B-A3B BF16 · 32K OUTPUT THROUGHPUT'
+        title = '双引擎 32K 输出吞吐：TP=2 (NV18) 对比 TP=1（三轮中位数）'
+        subtitle = '左右子图采用统一 0-1200 tok/s 纵轴刻度 · Qwen4-35B-A3B BF16 · Baseline 与 MTP 3-step'
+        p1_title = 'vLLM（Host PLE 分片 + nvfp4 KV，单位：tok/s）'
+        p2_title = 'SGLang（全驻 HBM3e + BF16 KV，单位：tok/s）'
         footer = '统计口径：每档 3 轮压测中位数；vLLM C=16 MTP 扩展效率达 80.2% (1.60x)，SGLang 绝对吞吐最高达 1072.7 tok/s。'
     else:
-        im, d = header(
-            'Dual-Engine 32K Output Throughput: TP=2 (NV18) vs TP=1 (3-Round Median)',
-            'Shared 0-1200 tok/s y-axis across both panels · Qwen4-35B-A3B BF16 · Baseline & MTP 3-step',
-        )
-        legend(d, [(56, '1x H20-3e (TP=1)', GRAY), (240, '2x H20-3e (TP=2, NV18)', GREEN)])
-        text(d, 72, 170, 'vLLM (Sharded Host PLE + nvfp4 KV, tok/s)', 16, INK)
-        text(d, 636, 170, 'SGLang (HBM3e PLE + BF16 KV, tok/s)', 16, INK)
+        kicker = 'QWEN4-35B-A3B BF16 · 32K OUTPUT THROUGHPUT'
+        title = 'Dual-Engine 32K Output Throughput: TP=2 (NV18) vs TP=1 (3-Round Median)'
+        subtitle = 'Shared 0-1200 tok/s y-axis across both panels · Qwen4-35B-A3B BF16 · Baseline & MTP 3-step'
+        p1_title = 'vLLM (Sharded Host PLE + nvfp4 KV, tok/s)'
+        p2_title = 'SGLang (HBM3e PLE + BF16 KV, tok/s)'
         footer = 'Metric: 3-round median output throughput; vLLM hits 80.2% scaling efficiency (1.60x at C=16 MTP), SGLang peaks at 1072.7 tok/s.'
 
-    top, bottom = 216, 566
-    axis(d, 96, 576, top, bottom, 1200, [0, 300, 600, 900, 1200])
-    axis(d, 668, 1148, top, bottom, 1200, [0, 300, 600, 900, 1200])
-
-    v_cells = [
-        ('1K/128', 'C=1 Base', 147.6, 183.8),
-        ('1K/512', 'C=1 MTP', 209.3, 283.9),
-        ('1K/128', 'C=8 Base', 411.4, 625.9),
-        ('1K/512', 'C=8 MTP', 504.0, 772.7),
-        ('1K/128', 'C=16 MTP', 534.2, 856.4),
+    legend = [
+        ('1x H20-3e (TP=1)', SLATE),
+        ('2x H20-3e (TP=2, NV18)', GEM_BLUE),
     ]
-    s_cells = [
-        ('1K/128', 'C=1 Base', 133.1, 147.1),
-        ('1K/512', 'C=1 MTP', 236.0, 284.0),
-        ('1K/128', 'C=8 Base', 526.0, 692.2),
-        ('1K/512', 'C=8 MTP', 863.3, 1072.7),
-        ('1K/128', 'C=16 MTP', 776.3, 1070.9),
-    ]
-    xs_l = [148, 242, 336, 430, 524]
-    xs_r = [720, 814, 908, 1002, 1096]
-    for x, (l1, l2, v1, v2) in zip(xs_l, v_cells):
-        pair_bars(d, x, bottom, bottom - top, 1200, (v1, v2), width=28, gap=6, decimals=0, val_size=13)
-        text(d, x, bottom + 12, l1, 13, INK, 'center')
-        text(d, x, bottom + 31, l2, 12, MUTED, 'center')
-    for x, (l1, l2, v1, v2) in zip(xs_r, s_cells):
-        pair_bars(d, x, bottom, bottom - top, 1200, (v1, v2), width=28, gap=6, decimals=0, val_size=13)
-        text(d, x, bottom + 12, l1, 13, INK, 'center')
-        text(d, x, bottom + 31, l2, 12, MUTED, 'center')
 
-    text(d, 56, 636, footer, 13, MUTED)
-    suffix = 'cn' if cn else 'en'
-    out = ASSET_DIR / f'qwen4-h20-tp2-throughput-mtp-{suffix}.png'
-    im.resize((W, H), Image.Resampling.LANCZOS).save(out, optimize=True)
-    print('Saved', out)
+    cats = ['1K/128', '1K/512', '1K/128', '1K/512', '1K/128']
+    subs = ['C=1 Base', 'C=1 MTP', 'C=8 Base', 'C=8 MTP', 'C=16 MTP']
+
+    v_tp1 = [147.6, 209.3, 411.4, 504.0, 534.2]
+    v_tp2 = [183.8, 283.9, 625.9, 772.7, 856.4]
+    v_deltas = [(f'{b / a:.2f}x', GEM_BLUE_SOFT, GEM_BLUE_DEEP) for a, b in zip(v_tp1, v_tp2)]
+
+    s_tp1 = [133.1, 236.0, 526.0, 863.3, 776.3]
+    s_tp2 = [147.1, 284.0, 692.2, 1072.7, 1070.9]
+    s_deltas = [(f'{b / a:.2f}x', GEM_BLUE_SOFT, GEM_BLUE_DEEP) for a, b in zip(s_tp1, s_tp2)]
+
+    left_svg = svg_vbar_grouped(
+        categories=cats,
+        sub_labels=subs,
+        series=[
+            {'name': 'TP=1', 'values': v_tp1, 'color': SLATE, 'val_fmt': '{:.0f}'},
+            {'name': 'TP=2', 'values': v_tp2, 'color': GEM_BLUE, 'val_fmt': '{:.0f}', 'val_color': GEM_BLUE_DEEP},
+        ],
+        y_max=1260.0,
+        y_ticks=[0, 300, 600, 900, 1200],
+        width=520,
+        height=392,
+        y_fmt='{:.0f}',
+        pad_l=44,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=4.8,
+        deltas=v_deltas,
+        font_val=10.5,
+        font_cat=11.2,
+    )
+
+    right_svg = svg_vbar_grouped(
+        categories=cats,
+        sub_labels=subs,
+        series=[
+            {'name': 'TP=1', 'values': s_tp1, 'color': SLATE, 'val_fmt': '{:.0f}'},
+            {'name': 'TP=2', 'values': s_tp2, 'color': GEM_BLUE, 'val_fmt': '{:.0f}', 'val_color': GEM_BLUE_DEEP},
+        ],
+        y_max=1260.0,
+        y_ticks=[0, 300, 600, 900, 1200],
+        width=520,
+        height=392,
+        y_fmt='{:.0f}',
+        pad_l=44,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=4.8,
+        deltas=s_deltas,
+        font_val=10.5,
+        font_cat=11.2,
+    )
+
+    body = f"""
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0">
+      <div class="panel" style="padding:14px 16px 10px">
+        <div class="panel-title" style="margin-bottom:4px">{esc(p1_title)}</div>
+        <div style="flex:1;display:flex;align-items:center">{left_svg}</div>
+      </div>
+      <div class="panel" style="padding:14px 16px 10px">
+        <div class="panel-title" style="margin-bottom:4px">{esc(p2_title)}</div>
+        <div style="flex:1;display:flex;align-items:center">{right_svg}</div>
+      </div>
+    </div>
+    """
+
+    html = wrap_gemini_page(
+        kicker=kicker,
+        title=title,
+        subtitle=subtitle,
+        body_html=body,
+        footer=esc(footer),
+        legend=legend,
+    )
+    _save(html, cn, 'qwen4-h20-tp2-throughput-mtp')
 
 
-def fig_dp2_and_real_mtp(data, cn: bool):
+def fig_dp2_and_real_mtp(data: dict, cn: bool) -> None:
     if cn:
-        im, d = header(
-            '同样两张 H20-3e：TP=2 对比 2x(TP=1) 吞吐与真实代码单路加速',
-            '左：2 卡总吞吐对比（独立副本 DP=2 vs TP=2）· 右：TP=2 真实 1024-token 代码/架构单路解码速度 · 独立刻度',
-        )
-        text(d, 72, 146, '左图：2 卡总吞吐对比（tok/s，灰色为 2x TP=1 上限）', 15, INK)
-        legend(d, [(72, '2x (TP=1) 双副本理论总吞吐', GRAY), (324, '1x (TP=2) 实测吞吐', GREEN)], y=174)
-        text(d, 668, 146, '右图：TP=2 真实长解码速度（1024 tok，贪婪解码）', 15, INK)
-        legend(d, [(668, 'vLLM TP=2 MTP', GRAY), (856, 'SGLang TP=2 NEXTN', GREEN)], y=174)
+        kicker = '2× H20-3e DEPLOYMENT TRADEOFF · TP=2 VS DP=2'
+        title = '同样两张 H20-3e：TP=2 对比 2x(TP=1) 吞吐与真实代码单路加速'
+        subtitle = '左：2 卡总吞吐对比（独立副本 DP=2 vs TP=2）· 右：TP=2 真实 1024-token 代码/架构单路解码速度 · 独立刻度'
+        p1_title = '左图：2 卡总吞吐对比（tok/s，灰色为 2x TP=1 上限）'
+        p1_leg = [('2x (TP=1) 双副本理论总吞吐', SLATE), ('1x (TP=2) 实测吞吐', GEM_BLUE)]
+        p2_title = '右图：TP=2 真实长解码速度（1024 tok，贪婪解码）'
+        p2_leg = [('vLLM TP=2 MTP', SLATE), ('SGLang TP=2 NEXTN', GEM_IRIS)]
+        r_subs = ['Python 控制器', '中文架构解析', 'DDL 与物化视图']
         footer = '选型结论：追求 2 卡总吞吐极致性价比选 2x(TP=1)（SGLang 达 1727 tok/s）；追求单路 369 tok/s 与 1M 低 TTFT 选 TP=2。'
     else:
-        im, d = header(
-            '2x H20-3e: TP=2 vs 2x(TP=1) Throughput & Real Single-Stream MTP',
-            'Left: 2-GPU aggregate throughput (DP=2 vs TP=2) · Right: Real 1024-token single-stream decode · Independent y-axes',
-        )
-        text(d, 72, 146, 'Left: 2-GPU Aggregate Throughput (tok/s)', 15, INK)
-        legend(d, [(72, '2x (TP=1) Data-Parallel Sum', GRAY), (318, '1x (TP=2) Measured', GREEN)], y=174)
-        text(d, 668, 146, 'Right: TP=2 Real Single-Stream Decode (1024 tok, T=0)', 15, INK)
-        legend(d, [(668, 'vLLM TP=2 MTP', GRAY), (856, 'SGLang TP=2 NEXTN', GREEN)], y=174)
+        kicker = '2× H20-3e DEPLOYMENT TRADEOFF · TP=2 VS DP=2'
+        title = '2x H20-3e: TP=2 vs 2x(TP=1) Throughput & Real Single-Stream MTP'
+        subtitle = 'Left: 2-GPU aggregate throughput (DP=2 vs TP=2) · Right: Real 1024-token single-stream decode · Independent y-axes'
+        p1_title = 'Left: 2-GPU Aggregate Throughput (tok/s)'
+        p1_leg = [('2x (TP=1) Data-Parallel Sum', SLATE), ('1x (TP=2) Measured', GEM_BLUE)]
+        p2_title = 'Right: TP=2 Real Single-Stream Decode (1024 tok, T=0)'
+        p2_leg = [('vLLM TP=2 MTP', SLATE), ('SGLang TP=2 NEXTN', GEM_IRIS)]
+        r_subs = ['Python Async', 'Chinese Essay', 'Schema + MV']
         footer = 'Takeaway: Pick 2x(TP=1) for max tokens/GPU (up to 1727 tok/s); pick TP=2 for 369 tok/s single-stream decode & low 1M TTFT.'
 
-    top, bottom = 224, 566
-    # Left panel: 2-GPU aggregate throughput (0-2000)
-    axis(d, 96, 616, top, bottom, 2000, [0, 500, 1000, 1500, 2000])
-    dp_items = [
-        ('vLLM', 'C=8 Base (76%)', 822.8, 625.9),
-        ('vLLM', 'C=16 MTP (80%)', 1068.4, 856.4),
-        ('SGLang', 'C=8 Base (66%)', 1052.0, 692.2),
-        ('SGLang', 'C=16 MTP (69%)', 1552.6, 1070.9),
-        ('SGLang', '512 C=8 (62%)', 1726.6, 1072.7),
+    dp_vals = [822.8, 1068.4, 1052.0, 1552.6, 1726.6]
+    tp_vals = [625.9, 856.4, 692.2, 1070.9, 1072.7]
+    dp_eff = [
+        ('76%', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+        ('80%', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+        ('66%', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+        ('69%', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
+        ('62%', GEM_BLUE_SOFT, GEM_BLUE_DEEP),
     ]
-    xs_l = [150, 252, 354, 456, 558]
-    for x, (l1, l2, v_dp, v_tp) in zip(xs_l, dp_items):
-        pair_bars(d, x, bottom, bottom - top, 2000, (v_dp, v_tp), width=28, gap=6, decimals=0, val_size=13)
-        text(d, x, bottom + 12, l1, 13, INK, 'center')
-        text(d, x, bottom + 31, l2, 11, MUTED, 'center')
 
-    # Right panel: Real 1024-token MTP single-stream (0-420)
-    axis(d, 706, 1146, top, bottom, 420, [0, 100, 200, 300, 400])
-    real_items = [
-        ('K8s Controller', 'Python Async' if not cn else 'Python 控制器', 269.4, 320.7),
-        ('NVLink Arch', 'Chinese Essay' if not cn else '中文架构解析', 293.8, 369.3),
-        ('ClickHouse SQL', 'Schema + MV' if not cn else 'DDL 与物化视图', 288.9, 341.5),
-    ]
-    xs_r = [784, 926, 1068]
-    for x, (l1, l2, v_vllm, v_sg) in zip(xs_r, real_items):
-        pair_bars(d, x, bottom, bottom - top, 420, (v_vllm, v_sg), width=36, gap=10, decimals=1, val_size=14)
-        text(d, x, bottom + 12, l1, 14, INK, 'center')
-        text(d, x, bottom + 32, l2, 12, MUTED, 'center')
+    left_svg = svg_vbar_grouped(
+        categories=['vLLM', 'vLLM', 'SGLang', 'SGLang', 'SGLang'],
+        sub_labels=['C=8 Base', 'C=16 MTP', 'C=8 Base', 'C=16 MTP', '512 C=8'],
+        series=[
+            {'name': 'DP=2', 'values': dp_vals, 'color': SLATE, 'val_fmt': '{:.0f}'},
+            {'name': 'TP=2', 'values': tp_vals, 'color': GEM_BLUE, 'val_fmt': '{:.0f}', 'val_color': GEM_BLUE_DEEP},
+        ],
+        y_max=2050.0,
+        y_ticks=[0, 500, 1000, 1500, 2000],
+        width=564,
+        height=392,
+        y_fmt='{:.0f}',
+        pad_l=46,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=4.8,
+        deltas=dp_eff,
+        font_val=10.5,
+        font_cat=11.2,
+    )
 
-    text(d, 56, 636, footer, 13, MUTED)
-    suffix = 'cn' if cn else 'en'
-    out = ASSET_DIR / f'qwen4-h20-tp2-vs-dp2-efficiency-{suffix}.png'
-    im.resize((W, H), Image.Resampling.LANCZOS).save(out, optimize=True)
-    print('Saved', out)
+    r_vllm = [269.4, 293.8, 288.9]
+    r_sg = [320.7, 369.3, 341.5]
+    r_deltas = [(f'+{(b - a) / a * 100:.0f}%', GEM_IRIS_SOFT, GEM_IRIS_DEEP) for a, b in zip(r_vllm, r_sg)]
+
+    right_svg = svg_vbar_grouped(
+        categories=['K8s Controller', 'NVLink Arch', 'ClickHouse SQL'],
+        sub_labels=r_subs,
+        series=[
+            {'name': 'vLLM', 'values': r_vllm, 'color': SLATE, 'val_fmt': '{:.1f}'},
+            {'name': 'SGLang', 'values': r_sg, 'color': GEM_IRIS, 'val_fmt': '{:.1f}', 'val_color': GEM_IRIS_DEEP},
+        ],
+        y_max=430.0,
+        y_ticks=[0, 100, 200, 300, 400],
+        width=472,
+        height=392,
+        y_fmt='{:.0f}',
+        pad_l=42,
+        pad_r=14,
+        pad_t=40,
+        pad_b=46,
+        bar_r=5.2,
+        deltas=r_deltas,
+        font_val=11.0,
+        font_cat=11.5,
+    )
+
+    extra_css = """
+    .sub-leg .legend-row { margin-top: 5px; margin-bottom: 4px; gap: 14px; }
+    .sub-leg .leg-item { font-size: 11.4px; color: #5F6368; }
+    .sub-leg .leg-dot { width: 9px; height: 9px; }
+    """
+
+    body = f"""
+    <div style="display:grid;grid-template-columns:1.20fr 1fr;gap:18px;flex:1;min-height:0">
+      <div class="panel" style="padding:13px 16px 8px">
+        <div class="panel-title">{esc(p1_title)}</div>
+        <div class="sub-leg">{legend_html(p1_leg)}</div>
+        <div style="flex:1;display:flex;align-items:center">{left_svg}</div>
+      </div>
+      <div class="panel" style="padding:13px 16px 8px">
+        <div class="panel-title">{esc(p2_title)}</div>
+        <div class="sub-leg">{legend_html(p2_leg)}</div>
+        <div style="flex:1;display:flex;align-items:center">{right_svg}</div>
+      </div>
+    </div>
+    """
+
+    html = wrap_gemini_page(
+        kicker=kicker,
+        title=title,
+        subtitle=subtitle,
+        body_html=body,
+        footer=esc(footer),
+        extra_css=extra_css,
+    )
+    _save(html, cn, 'qwen4-h20-tp2-vs-dp2-efficiency')
 
 
-def main():
-    data = json.loads((ASSET_DIR / 'results.json').read_text())
+def main() -> None:
+    data = json.loads((ASSET_DIR / 'results.json').read_text(encoding='utf-8'))
     for cn in (True, False):
         fig_kv_prefill(data, cn)
         fig_throughput_mtp(data, cn)
