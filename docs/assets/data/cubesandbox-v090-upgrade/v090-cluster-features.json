@@ -1,0 +1,152 @@
+{
+  "suite": "cubesandbox-v090-cluster-deep-verification",
+  "date": "2026-12-11",
+  "environment": {
+    "kubernetes": "v1.38.0-rc.0",
+    "topology": "1 control-plane node + 1 x86_64 compute node (112 cores, 314.1 GiB RAM)",
+    "network_mode": "pod-network (cubeNode.hostNetwork=false)",
+    "storage_engines_enabled": ["xfs", "juicefs", "cubestor"],
+    "guest_kernel": "6.6.1199-0009-03_2.0.1",
+    "envd_version": "0.5.13"
+  },
+  "upgrade_and_hardening": {
+    "from_version": "0.8.0",
+    "to_version": "0.9.0",
+    "helm_revision": 4,
+    "helm_test_suites_passed": "8/8",
+    "existing_templates_redone": "5/5 READY",
+    "clm_removed": true,
+    "cubelet_state_fs": "xfs (persistent disk, #2528)",
+    "mysql_binlog_disabled": "--skip-log-bin (#2323)",
+    "cubemaster_log_redaction": "Pwd=[REDACTED], Redis.Password=[REDACTED], Webhooks redacted (#2311)"
+  },
+  "three_way_storage_benchmark_3rounds": {
+    "xfs": {
+      "create_ms_median": 275.0,
+      "create_ms_rounds": [281.0, 275.0, 260.9],
+      "first_exec_ms_median": 335.3,
+      "pause_s_median": 0.372,
+      "resume_s_median": 0.172,
+      "full_snapshot_s_median": 0.169,
+      "rollback_s_median": 0.154,
+      "fork_count2_s_median": 0.399,
+      "kill_ms_median": 186.9,
+      "seq_write_32m_fdatasync_mbps": 327.7,
+      "seq_read_32m_cached_mbps": 2931.2,
+      "sync_4k_dsync_iops": 8022.7
+    },
+    "juicefs": {
+      "create_ms_median": 325.8,
+      "create_ms_rounds": [341.5, 325.8, 312.6],
+      "first_exec_ms_median": 315.0,
+      "pause_remote_ready_s_median": 0.862,
+      "resume_s_median": 0.277,
+      "full_snapshot_remote_ready_s_median": 0.518,
+      "rollback_s_median": 0.223,
+      "fork_count2_s_median": 0.620,
+      "kill_ms_median": 158.6,
+      "seq_write_32m_fdatasync_mbps": 285.0,
+      "seq_read_32m_cached_mbps": 2804.0,
+      "sync_4k_dsync_iops": 7107.9
+    },
+    "cubestor": {
+      "create_ms_median": 355.3,
+      "create_ms_rounds": [898.5, 355.3, 339.0],
+      "first_exec_ms_median": 300.4,
+      "pause_remote_ready_s_median": 2.985,
+      "pause_remote_ready_s_rounds": [6.427, 1.615, 2.985],
+      "resume_s_median": 0.440,
+      "resume_s_rounds": [0.454, 0.440, 0.195],
+      "full_snapshot_remote_ready_s_median": 4.220,
+      "rollback_s_median": 1.201,
+      "fork_count2_s_median": 2.570,
+      "fork_count2_s_rounds": [2.570, 3.261, 0.940],
+      "kill_ms_median": 249.6,
+      "seq_write_32m_fdatasync_mbps": 275.4,
+      "seq_read_32m_cached_mbps": 2753.1,
+      "sync_4k_dsync_iops": 8156.9
+    }
+  },
+  "dynamic_resize_matrix": {
+    "cubestor_cpu_only_2c_to_4c": "PASS (pause/resume/fork all preserve 4 vCPU)",
+    "cubestor_rootfs_only_1gi_to_2gi": "PASS (pause/resume/fork all preserve 2013 MiB)",
+    "cubestor_memory_1gi_to_2gi": "UPSTREAM_BOUNDARY (create ok at 1995 MiB; pause/fork rejected: cubestor memory resize is not supported: source=1073741824 requested=2147483648)",
+    "xfs_real_write_beyond_1gi_and_fork_3gi": {
+      "status": "PASS",
+      "written_bytes_beyond_1gi": 1258291200,
+      "parent_2gi_total_mb": 2013,
+      "child_3gi_total_mb": 3021
+    },
+    "validation_rejections": {
+      "non_1000m_cpu": "cpu \"2500m\" must be a positive whole number of vCPUs",
+      "over_max_cpu": "requested cpu (8) exceeds template max_cpu (4)",
+      "non_128m_mem_step": "requested memory (1100Mi) minus template memory (1024Mi) must be a multiple of 128Mi",
+      "non_512m_rootfs_step": "requested rootfs_size (1200Mi) must be a multiple of 512Mi",
+      "rootfs_shrink": "requested rootfs_size (512Mi) must be >= baseline rootfs size (1Gi)"
+    }
+  },
+  "volumes_deep": {
+    "multi_vol_and_read_only_hot_attach": "PASS (virtiofs live attach, RO write returns EROFS RC=1, persists across pause/resume)",
+    "in_cluster_20mib_read_3rounds": {
+      "direct_s3_presigned_ms_rounds": [22.9, 22.3, 22.8],
+      "direct_s3_presigned_ms_median": 22.8,
+      "direct_s3_presigned_mbps_median": 918.9,
+      "control_plane_proxy_envd_ms_rounds": [73.9, 71.1, 71.8],
+      "control_plane_proxy_envd_ms_median": 71.8,
+      "control_plane_proxy_envd_mbps_median": 291.9,
+      "speedup_ratio": 3.15
+    },
+    "local_port_forward_20mib_read_3rounds": {
+      "control_plane_ms_median": 2752.5,
+      "direct_s3_presigned_ms_median": 3109.4,
+      "note": "Both paths bottlenecked by kubectl port-forward over loopback"
+    },
+    "nfs_driver_probe": "Not loaded by default (CubeMaster VolumePlugins=[s3, cos]; driver=nfs returns 130400 unknown driver: nfs)"
+  },
+  "memory_reclaim_and_zero_page": {
+    "demand_paging_and_free_page_reporting_2gi_vm": {
+      "host_cgroup_idle_mb": 7.6,
+      "host_cgroup_peak_mb": 140.9,
+      "host_cgroup_2s_after_rm_mb": 104.1
+    },
+    "damon_cmdline": "PASS (damon_reclaim.enabled=Y, min_age, page_reporting_order=6, auto-computed monitor_region_start)",
+    "zero_page_skip_full_snapshot_2gi_vm": {
+      "idle_actual_mb": 140,
+      "idle_apparent_mb": 2048,
+      "space_saved_percent": 93.2,
+      "after_64m_shmem_actual_mb": 217,
+      "after_64m_shmem_apparent_mb": 2048
+    }
+  },
+  "templates_lifecycle_observability_bugfixes": {
+    "rootfs_artifact_reuse_4_templates": {
+      "shared_artifact_id": "rfs-f2191b8e5aed9cb8f6f97c58-3d524b32",
+      "build_seconds": {"jfs": 3, "reuse_ca": 2, "damon_2g": 3, "cgroup_v1": 2}
+    },
+    "custom_ca_env_injection": "PASS (CARGO_HTTP_CAINFO, CURL_CA_BUNDLE, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, SSL_CERT_FILE + REUSE_TEST in PID 1)",
+    "legacy_cgroup_v1": "PASS (tmpfs on /sys/fs/cgroup + freezer/memory/cpuacct/net_cls/net_prio)",
+    "postStart_hook": "PASS (/tmp/poststart-marker verified before first exec)",
+    "snapshot_ttl_15s_auto_cleanup": "PASS (reclaimed in 65s)",
+    "finer_egress_host_port_proto": "PASS (create and update_network)",
+    "node_local_idle_timeout_no_clm": "PASS (15s kill TTL reclaimed locally at 60.4s)",
+    "cubelet_metrics_resource_and_network": "PASS (/v1/metrics/resource + /v1/metrics/network #2514)",
+    "cubeops_machine_type_and_labels": "PASS (create/bind/get/unbind/delete + cpuid_hash grouping #2351)",
+    "bugfix_2271_hostname_refresh": "PASS (hostname, /etc/hostname, /etc/hosts refreshed on restore)",
+    "bugfix_2314_metadata_isolation": "PASS (no parent metadata leakage on snapshot restore)",
+    "bugfix_2308_utf8_streaming": "PASS (45000 chars / 135000 UTF-8 bytes, 0 replacement chars)",
+    "bugfix_2486_proxy_502": "PASS (E2B JSON 502 for unlistened port and nonexistent sandbox)",
+    "bugfix_2407_empty_logs": "PASS (HTTP 200 with empty logs and logEntries arrays)",
+    "cubestor_post_rollback_fs_only": "UPSTREAM_BOUNDARY (snapshot_filesystem_only_rootfs_unsupported: /dev/nvme6n1 is not a blk-cube disk)"
+  },
+  "not_tested_due_to_scope": [
+    "Cross-node fault eviction and cross-node resume (single compute node)",
+    "Opt-in Rust cube-envd built from source",
+    "CubeMaster static lifecycle Webhooks (requires master config edit + restart)",
+    "Opt-in CubeProxy metrics listener (:18082) and OTel Collector + Grafana stack",
+    "External NFS volume plugin, ARM64, and PVM host kernel"
+  ],
+  "cleanup": {
+    "active_sandboxes_after": 0,
+    "test_volumes_after": 0
+  }
+}

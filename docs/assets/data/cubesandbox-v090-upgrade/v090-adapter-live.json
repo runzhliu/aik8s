@@ -1,0 +1,40 @@
+{
+  "suite": "adapter-v090-live",
+  "backend": "v0.9.0",
+  "sdk": "0.9.0",
+  "template": "<xfs-resize-template>",
+  "timestamp": "2026-12-11T13:00:08.122558+00:00",
+  "checks": {
+    "discover_and_redaction": "PASS",
+    "governed_ceiling_enforced": "PASS",
+    "dynamic_scale_up_and_runtime_spec": {
+      "status": "PASS",
+      "guest": {
+        "cpus": 4,
+        "mem_mb": 1995,
+        "disk_mb": 2013
+      },
+      "runtime_spec": {
+        "cpu_count": 4,
+        "cpu_milli": 4000,
+        "memory_mb": 2048,
+        "disk_size_mb": 2048,
+        "backend": "xfs",
+        "envd_version": "0.5.13"
+      }
+    },
+    "checkpoint_ttl_and_fork_rootfs_expand": {
+      "status": "PASS",
+      "fs_only_expires_at": "2026-12-11T13:15:10Z",
+      "full_expires_at": "2026-12-11T13:10:10Z",
+      "forked_disk_mb": 3021
+    },
+    "mcp_live_volume_hot_attach": {
+      "status": "PASS",
+      "fstype": "virtiofs",
+      "guest_rw": "adapter-mcp-v090-ok"
+    }
+  },
+  "result": "PASS",
+  "leftover_sandboxes": 0
+}

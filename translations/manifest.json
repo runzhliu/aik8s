@@ -1790,6 +1790,12 @@
       "english_sha256": "80f9e60967cb7fd18461f8db0820bc69a0ef28b87735234a1b6b2b2fd7c7ac67",
       "reviewed_at": "2026-12-11T09:02:11+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/cubesandbox-v090-upgrade-practice.md": {
+      "source_sha256": "0c5b564713dd1d48aeaa721ee3c7b9764e17bfe330874906c784694fb4494d1e",
+      "english_sha256": "674cb07e3ce936739be4fd91a350edf5e8f16bf5b86d263a5083ed6c940808d4",
+      "reviewed_at": "2026-12-11T14:07:09.016683+00:00",
+      "review": "reviewed against source"
     }
   }
 }
