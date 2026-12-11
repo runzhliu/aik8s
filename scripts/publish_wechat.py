@@ -116,7 +116,7 @@ def extract_title(markdown_text: str, source: Path) -> tuple[str, str]:
     return title, body.lstrip()
 
 
-def inline_styles(fragment: str) -> BeautifulSoup:
+def inline_styles(fragment: str, *, h2_style: str = "left") -> BeautifulSoup:
     parsed = BeautifulSoup(fragment, "html.parser")
     section = parsed.new_tag("section")
     section["style"] = STYLES["section"]
@@ -125,6 +125,26 @@ def inline_styles(fragment: str) -> BeautifulSoup:
 
     for tag_name, style in STYLES.items():
         if tag_name == "section":
+            continue
+        if tag_name == "h2" and h2_style == "centered":
+            for h2 in list(section.find_all("h2")):
+                outer = parsed.new_tag("section")
+                outer["style"] = (
+                    "margin:2.2em auto 1.15em;padding:0;text-align:center!important;"
+                    "box-sizing:border-box;"
+                )
+                inner = parsed.new_tag("section")
+                inner["style"] = (
+                    "display:inline-block;max-width:96%;padding:0 12px 7px;"
+                    "border-bottom:3px solid #2563eb;box-sizing:border-box;"
+                )
+                h2["style"] = (
+                    "margin:0;padding:0;font-size:20px;line-height:1.42;color:#111827;"
+                    "font-weight:700;text-align:center!important;letter-spacing:0.02em;"
+                )
+                h2.replace_with(outer)
+                inner.append(h2)
+                outer.append(inner)
             continue
         for tag in section.find_all(tag_name):
             existing = tag.get("style", "")
@@ -166,7 +186,7 @@ def inline_styles(fragment: str) -> BeautifulSoup:
     return BeautifulSoup(str(section), "html.parser")
 
 
-def render_markdown(source: Path) -> tuple[str, str, str]:
+def render_markdown(source: Path, *, h2_style: str = "left") -> tuple[str, str, str]:
     markdown_text = source.read_text(encoding="utf-8")
     title, body = extract_title(markdown_text, source)
     fragment = markdown.markdown(
@@ -175,7 +195,7 @@ def render_markdown(source: Path) -> tuple[str, str, str]:
         extension_configs={"codehilite": {"noclasses": True, "guess_lang": False}},
         output_format="html5",
     )
-    soup = inline_styles(fragment)
+    soup = inline_styles(fragment, h2_style=h2_style)
     first_paragraph = soup.find("p")
     digest = first_paragraph.get_text(" ", strip=True) if first_paragraph else title
     digest = re.sub(r"\s+", " ", digest)[:120]
@@ -407,7 +427,7 @@ def list_drafts(token: str, *, offset: int = 0, count: int = 20) -> dict[str, An
 
 
 def command_render(args: argparse.Namespace) -> None:
-    title, content, _ = render_markdown(args.article)
+    title, content, _ = render_markdown(args.article, h2_style=args.h2_style)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(full_preview(title, content), encoding="utf-8")
     print(f"rendered: {args.output}")
@@ -431,7 +451,7 @@ def command_draft(args: argparse.Namespace) -> None:
         else os.environ.get("WECHAT_SOURCE_URL", "").strip()
     )
 
-    title, content, digest = render_markdown(args.article)
+    title, content, digest = render_markdown(args.article, h2_style=args.h2_style)
     token = get_access_token(app_id, app_secret)
     content = upload_content_images(token, content, args.article.parent)
 
@@ -465,7 +485,7 @@ def command_update(args: argparse.Namespace) -> None:
         else os.environ.get("WECHAT_SOURCE_URL", "").strip()
     )
 
-    title, content, digest = render_markdown(args.article)
+    title, content, digest = render_markdown(args.article, h2_style=args.h2_style)
     token = get_access_token(app_id, app_secret)
     content = upload_content_images(token, content, args.article.parent)
 
@@ -575,6 +595,7 @@ def parse_args() -> argparse.Namespace:
     render = subparsers.add_parser("render", help="render a local HTML preview")
     render.add_argument("article", type=Path)
     render.add_argument("--output", type=Path, default=DEFAULT_OUTPUT / "preview.html")
+    render.add_argument("--h2-style", choices=("left", "centered"), default="left")
     render.set_defaults(func=command_render)
 
     draft = subparsers.add_parser("draft", help="create a WeChat Official Account draft")
@@ -582,6 +603,7 @@ def parse_args() -> argparse.Namespace:
     draft.add_argument("--env-file", type=Path, default=Path(".deploy-secrets/wechat.env"))
     draft.add_argument("--cover", type=Path)
     draft.add_argument("--source-url")
+    draft.add_argument("--h2-style", choices=("left", "centered"), default="left")
     draft.set_defaults(func=command_draft)
 
     update = subparsers.add_parser("update", help="update a WeChat Official Account draft")
@@ -590,6 +612,7 @@ def parse_args() -> argparse.Namespace:
     update.add_argument("--env-file", type=Path, default=Path(".deploy-secrets/wechat.env"))
     update.add_argument("--cover", type=Path)
     update.add_argument("--source-url")
+    update.add_argument("--h2-style", choices=("left", "centered"), default="left")
     update.set_defaults(func=command_update)
 
     inspect = subparsers.add_parser(

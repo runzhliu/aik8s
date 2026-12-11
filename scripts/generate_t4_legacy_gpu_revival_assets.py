@@ -288,7 +288,7 @@ def fig3_quadrant_boundary(cn: bool) -> None:
         ])
         q_bl = ('绿区 · 优先迁移场景', TEAL_DEEP, TEAL_SOFT, [
             '商品治理与属性打标 · 评论情感与退货归因挖掘',
-            '客服听音/工单全量质检 · SFT 语料清洗与 Judge 打分',
+            '客服语音/工单全量质检 · SFT 语料清洗与 Judge 打分',
             'OCR 结构化抽取 · 每日 Eval 离线回归 · 旧 BERT 收编',
         ])
         q_br = ('蓝区 · 低并发内部工具', GEM_BLUE_DEEP, GEM_BLUE_SOFT, [

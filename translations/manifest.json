@@ -1786,9 +1786,9 @@
       "review": "reviewed against source"
     },
     "ai-k8s/practices/t4-legacy-gpu-quantized-llm-revival.md": {
-      "source_sha256": "2d5cd7e7c578e5da633551984a809cafa4ccdd5edd824cbb1654a0dc63e5c2e9",
+      "source_sha256": "7fe5270ccaac79fa3452cb20f50a4624898341d6c1c3034b12f9087484180664",
       "english_sha256": "80f9e60967cb7fd18461f8db0820bc69a0ef28b87735234a1b6b2b2fd7c7ac67",
-      "reviewed_at": "2026-12-11T08:31:13+00:00",
+      "reviewed_at": "2026-12-11T09:02:11+00:00",
       "review": "reviewed against source"
     }
   }
