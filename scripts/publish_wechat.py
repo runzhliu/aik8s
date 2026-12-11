@@ -327,6 +327,41 @@ def upload_content_images(token: str, content: str, article_dir: Path) -> str:
     return str(soup.section or soup)
 
 
+def compute_cover_crops(cover_path: Path | None) -> tuple[str, str]:
+    """Compute WeChat 2.35:1 (full) and 1:1 (left-aligned) crop coordinates.
+
+    WeChat Draft API expects 'X1_Y1_X2_Y2' strings with <=6 decimal places.
+    For a 900x383 (2.35:1) cover, the 1:1 square crop is pinned to the left
+    edge (x1=0, x2=h/w=0.425556, y1=0, y2=1) so the main title stays centered
+    in WeChat share cards.
+    """
+    width, height = 900, 383
+    if cover_path is not None and cover_path.is_file():
+        try:
+            from PIL import Image
+
+            with Image.open(cover_path) as img:
+                width, height = img.size
+        except Exception:
+            pass
+
+    ratio = width / max(height, 1)
+    if ratio >= 2.35:
+        y2_235 = min(1.0, (width / 2.35) / max(height, 1))
+        crop_235 = f"0_0_1_{y2_235:.6f}".rstrip("0").rstrip(".") if y2_235 < 0.999999 else "0_0_1_1"
+    else:
+        x2_235 = min(1.0, (height * 2.35) / max(width, 1))
+        crop_235 = f"0_0_{x2_235:.6f}_1"
+
+    if width >= height:
+        x2_1_1 = min(1.0, height / max(width, 1))
+        crop_1_1 = f"0_0_{x2_1_1:.6f}_1"
+    else:
+        y2_1_1 = min(1.0, width / max(height, 1))
+        crop_1_1 = f"0_0_1_{y2_1_1:.6f}"
+    return crop_235, crop_1_1
+
+
 def create_draft(
     token: str,
     *,
@@ -336,23 +371,28 @@ def create_draft(
     content: str,
     source_url: str,
     thumb_media_id: str,
+    need_open_comment: int = 1,
+    only_fans_can_comment: int = 0,
+    pic_crop_235_1: str = "",
+    pic_crop_1_1: str = "",
 ) -> str:
     # WeChat's draft endpoint may persist JSON Unicode escape sequences as
     # literal text. Send an explicit UTF-8 body so Chinese remains Chinese.
-    payload = {
-        "articles": [
-            {
-                "title": title,
-                "author": author,
-                "digest": digest,
-                "content": content,
-                "content_source_url": source_url,
-                "thumb_media_id": thumb_media_id,
-                "need_open_comment": 0,
-                "only_fans_can_comment": 0,
-            }
-        ]
+    article: dict[str, Any] = {
+        "title": title,
+        "author": author,
+        "digest": digest,
+        "content": content,
+        "content_source_url": source_url,
+        "thumb_media_id": thumb_media_id,
+        "need_open_comment": need_open_comment,
+        "only_fans_can_comment": only_fans_can_comment,
     }
+    if pic_crop_235_1:
+        article["pic_crop_235_1"] = pic_crop_235_1
+    if pic_crop_1_1:
+        article["pic_crop_1_1"] = pic_crop_1_1
+    payload = {"articles": [article]}
     response = requests.post(
         f"{API_BASE}/draft/add",
         params={"access_token": token},
@@ -377,20 +417,29 @@ def update_draft(
     content: str,
     source_url: str,
     thumb_media_id: str,
+    need_open_comment: int = 1,
+    only_fans_can_comment: int = 0,
+    pic_crop_235_1: str = "",
+    pic_crop_1_1: str = "",
 ) -> None:
+    article: dict[str, Any] = {
+        "title": title,
+        "author": author,
+        "digest": digest,
+        "content": content,
+        "content_source_url": source_url,
+        "thumb_media_id": thumb_media_id,
+        "need_open_comment": need_open_comment,
+        "only_fans_can_comment": only_fans_can_comment,
+    }
+    if pic_crop_235_1:
+        article["pic_crop_235_1"] = pic_crop_235_1
+    if pic_crop_1_1:
+        article["pic_crop_1_1"] = pic_crop_1_1
     payload = {
         "media_id": media_id,
         "index": 0,
-        "articles": {
-            "title": title,
-            "author": author,
-            "digest": digest,
-            "content": content,
-            "content_source_url": source_url,
-            "thumb_media_id": thumb_media_id,
-            "need_open_comment": 0,
-            "only_fans_can_comment": 0,
-        },
+        "articles": article,
     }
     response = requests.post(
         f"{API_BASE}/draft/update",
@@ -462,6 +511,12 @@ def command_draft(args: argparse.Namespace) -> None:
         if not thumb_media_id:
             raise ValueError("set WECHAT_THUMB_MEDIA_ID or pass --cover")
 
+    crop_235, crop_1_1 = compute_cover_crops(args.cover)
+    if args.pic_crop_235_1:
+        crop_235 = args.pic_crop_235_1
+    if args.pic_crop_1_1:
+        crop_1_1 = args.pic_crop_1_1
+
     media_id = create_draft(
         token,
         title=title,
@@ -470,6 +525,10 @@ def command_draft(args: argparse.Namespace) -> None:
         content=content,
         source_url=source_url,
         thumb_media_id=thumb_media_id,
+        need_open_comment=0 if args.no_comment else 1,
+        only_fans_can_comment=1 if args.only_fans_comment else 0,
+        pic_crop_235_1=crop_235,
+        pic_crop_1_1=crop_1_1,
     )
     print(f"draft created: media_id={media_id}")
 
@@ -502,6 +561,12 @@ def command_update(args: argparse.Namespace) -> None:
             if not thumb_media_id:
                 raise ValueError("existing draft has no cover; pass --cover")
 
+    crop_235, crop_1_1 = compute_cover_crops(args.cover)
+    if args.pic_crop_235_1:
+        crop_235 = args.pic_crop_235_1
+    if args.pic_crop_1_1:
+        crop_1_1 = args.pic_crop_1_1
+
     update_draft(
         token,
         media_id=args.media_id,
@@ -511,6 +576,10 @@ def command_update(args: argparse.Namespace) -> None:
         content=content,
         source_url=source_url,
         thumb_media_id=thumb_media_id,
+        need_open_comment=0 if args.no_comment else 1,
+        only_fans_can_comment=1 if args.only_fans_comment else 0,
+        pic_crop_235_1=crop_235,
+        pic_crop_1_1=crop_1_1,
     )
     print(f"draft updated: media_id={args.media_id}")
 
@@ -547,6 +616,13 @@ def command_inspect(args: argparse.Namespace) -> None:
         f"(remote={len(remote_images)}, local={len(image_sources) - len(remote_images)})"
     )
     print(f"cover: {'present' if article.get('thumb_media_id') else 'missing'}")
+    print(
+        f"comments: open={article.get('need_open_comment', 0)} "
+        f"only_fans={article.get('only_fans_can_comment', 0)}"
+    )
+    crop_list = (article.get("cover_info") or {}).get("crop_percent_list") or []
+    if crop_list:
+        print(f"cover_crops: {json.dumps(crop_list, ensure_ascii=False)}")
     paragraphs = [
         paragraph.get_text(" ", strip=True)
         for paragraph in soup.find_all("p")
@@ -595,7 +671,7 @@ def parse_args() -> argparse.Namespace:
     render = subparsers.add_parser("render", help="render a local HTML preview")
     render.add_argument("article", type=Path)
     render.add_argument("--output", type=Path, default=DEFAULT_OUTPUT / "preview.html")
-    render.add_argument("--h2-style", choices=("left", "centered"), default="left")
+    render.add_argument("--h2-style", choices=("left", "centered"), default="centered")
     render.set_defaults(func=command_render)
 
     draft = subparsers.add_parser("draft", help="create a WeChat Official Account draft")
@@ -603,7 +679,11 @@ def parse_args() -> argparse.Namespace:
     draft.add_argument("--env-file", type=Path, default=Path(".deploy-secrets/wechat.env"))
     draft.add_argument("--cover", type=Path)
     draft.add_argument("--source-url")
-    draft.add_argument("--h2-style", choices=("left", "centered"), default="left")
+    draft.add_argument("--h2-style", choices=("left", "centered"), default="centered")
+    draft.add_argument("--no-comment", action="store_true", help="disable comments (default: open)")
+    draft.add_argument("--only-fans-comment", action="store_true", help="restrict comments to followers")
+    draft.add_argument("--pic-crop-235-1", default="", help="override 2.35:1 cover crop X1_Y1_X2_Y2")
+    draft.add_argument("--pic-crop-1-1", default="", help="override 1:1 cover crop X1_Y1_X2_Y2 (default: left-aligned)")
     draft.set_defaults(func=command_draft)
 
     update = subparsers.add_parser("update", help="update a WeChat Official Account draft")
@@ -612,7 +692,11 @@ def parse_args() -> argparse.Namespace:
     update.add_argument("--env-file", type=Path, default=Path(".deploy-secrets/wechat.env"))
     update.add_argument("--cover", type=Path)
     update.add_argument("--source-url")
-    update.add_argument("--h2-style", choices=("left", "centered"), default="left")
+    update.add_argument("--h2-style", choices=("left", "centered"), default="centered")
+    update.add_argument("--no-comment", action="store_true", help="disable comments (default: open)")
+    update.add_argument("--only-fans-comment", action="store_true", help="restrict comments to followers")
+    update.add_argument("--pic-crop-235-1", default="", help="override 2.35:1 cover crop X1_Y1_X2_Y2")
+    update.add_argument("--pic-crop-1-1", default="", help="override 1:1 cover crop X1_Y1_X2_Y2 (default: left-aligned)")
     update.set_defaults(func=command_update)
 
     inspect = subparsers.add_parser(

@@ -18,7 +18,7 @@
 | 部分 | 默认规范 |
 | --- | --- |
 | 正文 | 16px、1.75 倍行高、左对齐；沿用 `-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif` 字体栈 |
-| 标题 | 二级标题 22px、1.45 倍行高，沿用蓝色左边线；三级标题沿用现有 18px 样式 |
+| 标题 | 二级标题默认居中（`--h2-style centered`，20px + 底部 3px 蓝色装饰线，如需旧版蓝色左边线可传 `--h2-style left`）；三级标题沿用现有 18px 样式 |
 | 强调 | 参考 M3 的克制加粗方式，突出关键结论和数字，避免大段加粗；留档约 2% 的加粗字符占比是观感参考，不是硬性配额 |
 | 图表中文 | Hiragino Sans GB W3（TTC face 0），常规或细字重，标题与数字避免粗重 |
 | 图表英文与数字 | Helvetica Neue Light（face 7）用于标题与数值，Regular 用于刻度和说明；不默认使用 Bold 或夸张的增幅大字 |
@@ -84,10 +84,17 @@ make wechat-draft \
 
 命令依次完成：
 
-1. 将 Markdown 转换成带内联样式的微信正文 HTML；
+1. 将 Markdown 转换成带内联样式的微信正文 HTML（默认居中二级标题 `--h2-style centered`）；
 2. 上传正文中的本地或远程图片；
-3. 上传指定封面为永久素材；
-4. 调用草稿接口创建一篇图文草稿。
+3. 上传指定封面为永久素材，并自动计算 `pic_crop_235_1`（整图）与 `pic_crop_1_1`（贴最左侧 `0_0_0.425556_1`，保留左侧主标题区）；
+4. 调用草稿接口创建/更新一篇图文草稿，默认开启留言（`need_open_comment=1`、`only_fans_can_comment=0`）。
+
+> **微信 OpenAPI 能力边界与后台发布前检查清单**：腾讯官方 `draft/add` / `draft/update` 接口目前**未开放**「原创声明、赞赏、创作来源、广告/平台推荐」写入字段，每次草稿导入后需在微信公众号网页后台勾选确认：
+> - **原创**：文字原创 · 作者 `AIK8S` · 开启快捷转载
+> - **赞赏**：账户 `AIK8S`
+> - **留言**：API 已自动开启（`need_open_comment=1`，后台显示“留言由作者精选公开”）
+> - **创作来源**：个人观点，仅供参考
+> - **平台推荐 / 广告**：按账号默认策略保持开启
 
 `wechat-draft` 不会自动重新生成封面，避免用默认参数覆盖已经设计好的文章头图。需要生成默认封面时单独执行 `make wechat-cover`，自定义封面则直接运行 `scripts/generate_wechat_cover.py` 并传入标题参数。
 
