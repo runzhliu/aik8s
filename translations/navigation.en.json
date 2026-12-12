@@ -1,5 +1,6 @@
 {
   "首页": "Home",
+  "Prometheus 2.55 (CephFS/RBD) 与 3.13 (RBD) 三路实测": "Prometheus 2.55 (CephFS/RBD) vs. 3.13 (RBD) Benchmark",
   "动态": "Moments",
   "DeepInfer 架构与源码深度解析": "DeepInfer Architecture and Source Analysis",
   "OpenSandbox Kubernetes 实战": "OpenSandbox on Kubernetes in Practice",
@@ -164,6 +165,7 @@
   "MiniMax H3 Image：单卡 H20-3e 实测": "MiniMax H3 Image: Single-H20-3e Benchmark",
   "MiniMax-Music3 + 大模型作词": "MiniMax-Music3 + Large Model Lyric Writing",
   "Qwen-Image-2.1：单卡 L20 双引擎实测": "Qwen-Image-2.1: Single-GPU L20 Dual-Engine Benchmark",
+  "Agent 记忆检索升级：BGE-M3 到 Qwen3-Embedding-4B 实测与沙箱 A/B": "Agent Memory Retrieval: BGE-M3 to Qwen3-Embedding-4B Benchmark & Sandbox A/B",
   "老卡新用：400+ 张闲置 T4 量化大模型实战与 TCO 算账": "Reviving 400+ Idle Tesla T4 GPUs with Quantized LLMs & TCO",
   "CephFS 文件锁剖析与 JuiceFS + 对象存储实战": "CephFS File-Lock Bottlenecks & JuiceFS + Internal S3 Practice",
   "以 AI-Buddy 为例：传统 AI 平台 Agent 化实践": "Agentifying Legacy AI Platforms: The AI-Buddy Blueprint",

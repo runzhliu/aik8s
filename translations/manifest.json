@@ -1796,6 +1796,18 @@
       "english_sha256": "674cb07e3ce936739be4fd91a350edf5e8f16bf5b86d263a5083ed6c940808d4",
       "reviewed_at": "2026-12-11T14:07:09.016683+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/prometheus-cephfs-vs-rbd-v3-benchmark.md": {
+      "source_sha256": "5ea409872df5e3657d68bc9ecb0a3319af36d9116a8620c547d86aff6f9c49b5",
+      "english_sha256": "26dc8092dfb25318bcb0da44a4be64fae47c5a8c31303015c38494292e2ca7d7",
+      "source_lines": 213,
+      "english_lines": 213
+    },
+    "ai-k8s/practices/agent-memory-embedding-upgrade-bge-m3-to-qwen3-4b.md": {
+      "source_sha256": "9a059c8d3c97cb16be693e0aed704637c93c810776ae930f787adc6148e1d87a",
+      "english_sha256": "6d414387ee4e6b8442df87222d6ad97fc8fd8a3e3392ca48c2da482f70c58632",
+      "reviewed_at": "2026-12-12T13:13:47+00:00",
+      "review": "reviewed against source"
     }
   }
 }
