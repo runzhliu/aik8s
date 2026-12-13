@@ -1808,6 +1808,12 @@
       "english_sha256": "6d414387ee4e6b8442df87222d6ad97fc8fd8a3e3392ca48c2da482f70c58632",
       "reviewed_at": "2026-12-12T13:13:47+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/dsh-enterprise-agent-control-plane-and-concurrency.md": {
+      "source_sha256": "c0fc4edc3fb08b55b231413f4d711d7186663d6d6db10144d73421f9199c2d1c",
+      "english_sha256": "a472cbb6471f959a960644bf484fe114b2b61a6fd1cd8ca53cef2f500f9249dc",
+      "reviewed_at": "2026-12-13T13:43:26.199230+00:00",
+      "review": "reviewed against source"
     }
   }
 }
