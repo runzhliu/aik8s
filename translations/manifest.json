@@ -1792,9 +1792,9 @@
       "review": "reviewed against source"
     },
     "ai-k8s/rag-agent/cubesandbox-v090-upgrade-practice.md": {
-      "source_sha256": "0c5b564713dd1d48aeaa721ee3c7b9764e17bfe330874906c784694fb4494d1e",
-      "english_sha256": "674cb07e3ce936739be4fd91a350edf5e8f16bf5b86d263a5083ed6c940808d4",
-      "reviewed_at": "2026-12-11T14:07:09.016683+00:00",
+      "source_sha256": "0493063fb2dde29c89d28f740a61cd89a507ba54970814ed797112d3f68c4bdf",
+      "english_sha256": "e196f1e6231e09c1b60c392e66eae8e9c7e9eef8547a11e5ec6e28daa63eb12b",
+      "reviewed_at": "2026-12-14T08:35:17.460819+00:00",
       "review": "reviewed against source"
     },
     "ai-k8s/practices/prometheus-cephfs-vs-rbd-v3-benchmark.md": {

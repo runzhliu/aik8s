@@ -1,13 +1,13 @@
 {
   "suite": "cubesandbox-v090-cluster-deep-verification",
-  "date": "2026-12-11",
+  "date": "2026-12-14",
   "environment": {
     "kubernetes": "v1.38.0-rc.0",
-    "topology": "1 control-plane node + 1 x86_64 compute node (112 cores, 314.1 GiB RAM)",
+    "topology": "1 control-plane node + 2 identical x86_64 compute nodes (node-compute-01 & node-compute-02, each 56 vCPU / 256 GiB RAM, 2 NUMA nodes online=0-1)",
     "network_mode": "pod-network (cubeNode.hostNetwork=false)",
     "storage_engines_enabled": ["xfs", "juicefs", "cubestor"],
     "guest_kernel": "6.6.1199-0009-03_2.0.1",
-    "envd_version": "0.5.13"
+    "envd_versions_tested": ["go-envd 0.5.13", "rust cube-envd 0.1.0 (static musl, E2B compat 0.5.7)"]
   },
   "upgrade_and_hardening": {
     "from_version": "0.8.0",
@@ -18,7 +18,7 @@
     "clm_removed": true,
     "cubelet_state_fs": "xfs (persistent disk, #2528)",
     "mysql_binlog_disabled": "--skip-log-bin (#2323)",
-    "cubemaster_log_redaction": "Pwd=[REDACTED], Redis.Password=[REDACTED], Webhooks redacted (#2311)"
+    "cubemaster_log_redaction": "Pwd=[REDACTED], Redis.Password=[REDACTED], Webhooks=[webhooks redacted; restart required] (#2311)"
   },
   "three_way_storage_benchmark_3rounds": {
     "xfs": {
@@ -109,13 +109,135 @@
       "host_cgroup_peak_mb": 140.9,
       "host_cgroup_2s_after_rm_mb": 104.1
     },
-    "damon_cmdline": "PASS (damon_reclaim.enabled=Y, min_age, page_reporting_order=6, auto-computed monitor_region_start)",
+    "damon_95s_low_watermark_and_kernel_audit": {
+      "vm_memory_mb": 1024,
+      "cold_file_cache_mb": 553.3,
+      "guest_free_ratio_pct": 34.0,
+      "wmarks_configured": "wmarks_high=950, wmarks_mid=900, wmarks_low=50, min_age=2000000",
+      "page_reporting_order_effective": 6,
+      "auto_monitor_region": "4096..1073741824",
+      "guest_kernel_config_check": "CONFIG_PAGE_REPORTING=y, # CONFIG_DAMON is not set (shipped cube-kernel:v0.9.0 6.6.1199-0009-03_2.0.1)",
+      "reclaim_observed_over_95s": false
+    },
     "zero_page_skip_full_snapshot_2gi_vm": {
       "idle_actual_mb": 140,
       "idle_apparent_mb": 2048,
       "space_saved_percent": 93.2,
       "after_64m_shmem_actual_mb": 217,
       "after_64m_shmem_apparent_mb": 2048
+    }
+  },
+  "rust_cube_envd_vs_go_envd": {
+    "go_envd_0_5_13": {
+      "binary_path": "/usr/bin/envd",
+      "binary_size_mb": 9.97,
+      "idle_rss_mb": 2.32,
+      "idle_pss_mb": 2.32,
+      "idle_vsz_mb": 1207.1,
+      "idle_threads": 4,
+      "create_median_ms": 127.1,
+      "cmd_10x_median_ms": 34.4,
+      "cmd_10x_p95_ms": 74.0,
+      "utf8_155kb_ok": true,
+      "file_10mb_sha256_ok": true,
+      "pty_resize_120x40_ok": true
+    },
+    "rust_cube_envd_musl": {
+      "binary_path": "/usr/local/bin/envd",
+      "build_target": "x86_64-unknown-linux-musl (static-pie stripped)",
+      "binary_size_mb": 9.8,
+      "idle_rss_mb": 0.87,
+      "idle_pss_mb": 0.87,
+      "idle_vsz_mb": 16.4,
+      "idle_threads": 4,
+      "create_median_ms": 121.1,
+      "cmd_10x_median_ms": 44.2,
+      "cmd_10x_p95_ms": 54.1,
+      "utf8_155kb_ok": true,
+      "file_10mb_sha256_ok": true,
+      "pty_resize_120x40_ok": true,
+      "injection_note": "Use static musl to avoid Ubuntu 22.04 glibc 2.35 mismatch; override --cmd /bin/sleep --arg infinity when base image already launches /usr/bin/envd on :49983"
+    }
+  },
+  "concurrency_and_lifecycle_deep": {
+    "parallel_8_create_exec": {
+      "status": "PASS",
+      "total_wall_s": 1.154,
+      "min_ms": 640.0,
+      "max_ms": 1114.1
+    },
+    "parallel_4_same_snapshot_clone_2379": {
+      "status": "PASS",
+      "total_wall_s": 0.482,
+      "per_clone_ms": [481.2, 480.2, 480.0, 478.7],
+      "unique_hostnames": 4
+    },
+    "snat_alloc_failures_at_12_active_2516": 0,
+    "prestop_external_s3_flush_2216": {
+      "status": "PASS",
+      "kill_duration_s": 0.743,
+      "direct_s3_verified": true,
+      "fresh_sandbox_volume_verified": true
+    },
+    "webhooks_all_6_events_2080": {
+      "status": "PASS",
+      "events_delivered": [
+        "sandbox.lifecycle.created",
+        "sandbox.lifecycle.updated",
+        "sandbox.lifecycle.checkpointed",
+        "sandbox.lifecycle.paused",
+        "sandbox.lifecycle.resumed",
+        "sandbox.lifecycle.killed"
+      ],
+      "delivery_latency_ms_range": "12-21",
+      "headers_verified": ["e2b-webhook-id", "e2b-delivery-id"],
+      "startup_log_redacted": true
+    },
+    "cubeproxy_opt_in_metrics_1863": {
+      "disabled_by_default_no_listener": true,
+      "enabled_metric_lines": 19,
+      "exec_requests_observed": 6,
+      "all_under_8ms_upstream": true,
+      "restored_disabled": true
+    },
+    "cube_node_pod_restart_local_recovery_2413_2528": {
+      "status": "PASS",
+      "pod_recreate_ready_s": 55.95,
+      "paused_cubestor_resume_s": 3.32,
+      "running_pod_network_sandbox_survived": true
+    }
+  },
+  "multinode_2node_verification": {
+    "operator_scale_out_node2_ready_s": 84,
+    "host_fact_group": "type-1 (2 identical Intel Xeon E5-2683 v3 nodes)",
+    "two_node_template_distribution_s": {"cubestor": 4.3, "jfs": 2.38, "xfs": 2.24, "distribution": "2/2 ready"},
+    "cross_node_pause_resume_node1_to_node2": {
+      "cubestor": {"status": "PASS", "pause_s": 0.302, "cross_node_resume_s": 0.504, "fs_and_ram_preserved": true},
+      "juicefs": {"status": "PASS", "pause_s": 0.223, "cross_node_resume_s": 0.326, "fs_and_ram_preserved": true},
+      "xfs": {"status": "LOCAL_ONLY", "pause_s": 0.106, "resume_s": 0.289, "stayed_on_node1": true}
+    },
+    "cross_node_snapshot_clone_node1_to_node2": {
+      "cubestor": {"status": "PASS", "snapshot_s": 0.140, "cross_node_clone_s": 0.570},
+      "juicefs": {"status": "PASS", "snapshot_s": 0.200, "cross_node_clone_s": 0.372},
+      "xfs": {"status": "LOCAL_ONLY", "error": "130597: no more resource"}
+    },
+    "machine_type_cross_node_binding_2351": {
+      "status": "PASS",
+      "machine_type": "mt-aik8s-e5v3",
+      "nodes_bound": 2,
+      "cross_node_resume_verified": true
+    },
+    "live_node_failure_and_evacuation_2083": {
+      "status": "PASS",
+      "fresh_heartbeat_mark_down_guard_409": true,
+      "dry_run_plan": {"planned": 2, "skipped": 2},
+      "evacuate_confirm_host_down_s": 1.28,
+      "cubestor_rebuilt_on_peer_same_id": true,
+      "juicefs_rebuilt_on_peer_same_id": true,
+      "xfs_skipped_reason": "backend_not_shared (cleaned offline via destroy-sandboxes)",
+      "paused_cubestor_skipped_and_resumed_cross_node_while_source_down": true,
+      "node2_recover_and_unisolate_s": 41.33,
+      "operator_tip": "Wait 1-2s after mark-down before evacuate --confirm-host-down for CubeMaster localcache SyncMetaDataInterval"
     }
   },
   "templates_lifecycle_observability_bugfixes": {
@@ -138,12 +260,10 @@
     "bugfix_2407_empty_logs": "PASS (HTTP 200 with empty logs and logEntries arrays)",
     "cubestor_post_rollback_fs_only": "UPSTREAM_BOUNDARY (snapshot_filesystem_only_rootfs_unsupported: /dev/nvme6n1 is not a blk-cube disk)"
   },
-  "not_tested_due_to_scope": [
-    "Cross-node fault eviction and cross-node resume (single compute node)",
-    "Opt-in Rust cube-envd built from source",
-    "CubeMaster static lifecycle Webhooks (requires master config edit + restart)",
-    "Opt-in CubeProxy metrics listener (:18082) and OTel Collector + Grafana stack",
-    "External NFS volume plugin, ARM64, and PVM host kernel"
+  "not_tested_due_to_hardware_or_external_deps": [
+    "ARM64 architecture and PVM host kernel mode",
+    "External NFS volume plugin",
+    "Full OTel Collector + Grafana dashboard deployment stack"
   ],
   "cleanup": {
     "active_sandboxes_after": 0,

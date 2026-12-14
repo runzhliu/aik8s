@@ -1,19 +1,24 @@
 {
-  "suite": "adapter-v090-live",
+  "suite": "adapter-v080-on-cubesandbox-v090-full-live",
+  "adapter_release": "v0.8.0",
+  "image": "ghcr.io/aik8s/cubesandbox-agent-adapter:v0.8.0",
   "backend": "v0.9.0",
   "sdk": "0.9.0",
   "template": "<xfs-resize-template>",
-  "timestamp": "2026-12-11T13:00:08.122558+00:00",
+  "timestamp": "2026-12-14T08:30:00Z",
+  "unit_and_store_integration": {
+    "total_tests": 96,
+    "passed": 96,
+    "skipped": 0,
+    "redis_and_postgres_integration_passed": 7,
+    "redis_fernet_v090_fields_roundtrip": "PASS (cpu_count, memory_mb, rootfs_size, attached_volumes, runtime_spec, checkpoint ttl_seconds/expires_at encrypted on wire)"
+  },
   "checks": {
     "discover_and_redaction": "PASS",
     "governed_ceiling_enforced": "PASS",
     "dynamic_scale_up_and_runtime_spec": {
       "status": "PASS",
-      "guest": {
-        "cpus": 4,
-        "mem_mb": 1995,
-        "disk_mb": 2013
-      },
+      "guest": {"cpus": 4, "mem_mb": 1995, "disk_mb": 2013},
       "runtime_spec": {
         "cpu_count": 4,
         "cpu_milli": 4000,
@@ -25,14 +30,27 @@
     },
     "checkpoint_ttl_and_fork_rootfs_expand": {
       "status": "PASS",
-      "fs_only_expires_at": "2026-12-11T13:15:10Z",
-      "full_expires_at": "2026-12-11T13:10:10Z",
       "forked_disk_mb": 3021
     },
-    "mcp_live_volume_hot_attach": {
+    "mcp_stdio_live_volume_hot_attach": {
       "status": "PASS",
       "fstype": "virtiofs",
       "guest_rw": "adapter-mcp-v090-ok"
+    },
+    "published_ghcr_container_and_remote_mcp_http": {
+      "status": "PASS",
+      "healthz_version": "0.8.0",
+      "audit_mode": "required",
+      "unauth_rejected_401": true,
+      "mcp_tools_count": 33,
+      "fork_disk_mb": 3021,
+      "hot_attach_fstype": "virtiofs",
+      "volume_id_redacted": true
+    },
+    "native_plugins_zero_mock_live_cross_plugin_volume": {
+      "openclaw": {"status": "PASS", "tools_registered": 29, "fstype": "virtiofs", "volume_id_redacted": true},
+      "dsh": {"status": "PASS", "tools_registered": 29, "cross_plugin_read": "openclaw-wrote", "volume_id_redacted": true},
+      "hermes": {"status": "PASS", "tools_registered": 29, "cross_plugin_read": "openclaw-wrote", "volume_id_redacted": true}
     }
   },
   "result": "PASS",

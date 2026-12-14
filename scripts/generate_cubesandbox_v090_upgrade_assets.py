@@ -1131,12 +1131,564 @@ def make_fig4_benchmarks(lang: str) -> str:
     return wrap_gemini_page(kicker, title, subtitle, body, footer=footer, extra_css=extra_css, legend=legend)
 
 
+def make_fig5_rust_envd_concurrency(lang: str) -> str:
+    cn = lang == 'cn'
+    extra_css = """
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      height: 100%;
+    }
+    .panel {
+      background: #F8F9FA;
+      border: 1px solid #E8EAED;
+      border-radius: 14px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .phead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ptitle { font-size: 14.5px; font-weight: 600; color: #202124; }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.blue { background: #E8F0FE; color: #1A73E8; }
+    .pill.teal { background: #E4F7F4; color: #0F766E; }
+    .pill.coral { background: #FCE8E6; color: #C5221F; }
+    .box {
+      background: #FFFFFF;
+      border: 1px solid #E0E3E7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bgrp { display: flex; flex-direction: column; gap: 4px; }
+    .blbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #202124; }
+    .bsub { font-size: 11px; font-weight: 500; color: #5F6368; }
+    .brow { display: grid; grid-template-columns: 92px 1fr 82px; gap: 8px; align-items: center; }
+    .bname { font-size: 11.5px; font-weight: 600; color: #3C4043; }
+    .track { height: 12px; background: #EEF1F4; border-radius: 6px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 6px; }
+    .bval { font-size: 11.5px; font-weight: 600; color: #202124; text-align: right; font-variant-numeric: tabular-nums; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi {
+      background: #FFFFFF;
+      border: 1px solid #E0E3E7;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .kpi.teal { background: #F0FAF8; border-color: #B2DFDB; }
+    .kpi.iris { background: #F6F3FF; border-color: #D1C4E9; }
+    .kpi.amber { background: #FFF8EB; border-color: #FDE293; }
+    .kpi-k { font-size: 11px; font-weight: 600; color: #5F6368; }
+    .kpi-v { font-size: 17px; font-weight: 700; color: #202124; margin: 2px 0; font-variant-numeric: tabular-nums; }
+    .kpi-s { font-size: 11px; color: #3C4043; line-height: 1.35; }
+    .note-box {
+      background: #FFF8F7;
+      border: 1px solid #F6C7C2;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11.8px;
+      line-height: 1.45;
+      color: #3C4043;
+    }
+    .note-box strong { color: #C5221F; }
+    .mono { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace; font-size: 11px; }
+    """
+
+    def bar(name: str, val: str, pct: float, color: str) -> str:
+        return (
+            f'<div class="brow">'
+            f'<span class="bname">{esc(name)}</span>'
+            f'<div class="track"><div class="fill" style="width:{max(pct, 2.5):.1f}%;background:{color};"></div></div>'
+            f'<span class="bval">{esc(val)}</span>'
+            f'</div>'
+        )
+
+    if cn:
+        kicker = 'CUBESANDBOX v0.9.0 · 数据面守护进程、并发压测与内核核验'
+        title = 'Rust cube-envd vs Go envd、高并发 SNAT 与 DAMON 内核实测'
+        subtitle = '同一基础镜像（2 vCPU / 1 GiB / 2 GiB RootFS）真机对照 · 静态 musl 编译与 /proc/config.gz 核验'
+        footer = '数据来源：v090-rust-vs-go-envd.json & v090-gap-fill-results.json · 全部 155 KB 中文 UTF-8、10 MiB SHA-256 与 PTY 交互校验均通过'
+        legend = [
+            ('Go envd 0.5.13', SLATE_DARK),
+            ('Rust cube-envd（静态 musl）', GEM_BLUE),
+            ('并发与低延迟通过', TEAL),
+            ('内核配置差异提示', CORAL),
+        ]
+        left = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">Rust cube-envd vs Go envd 0.5.13 真机对照</span>
+            <span class="pill blue">静态 musl · 9.80 MiB</span>
+          </div>
+          <div class="box">
+            <div class="bgrp">
+              <div class="blbl"><span>空载物理内存 RSS / PSS（越小越好）</span><span class="bsub">省去 62.5% 物理内存</span></div>
+              {bar('Go envd', '2.32 MiB', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '0.87 MiB', 37.5, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>虚拟地址空间 VmSize（越小越好）</span><span class="bsub">缩小 73.6×</span></div>
+              {bar('Go envd', '1,207 MiB', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '16.4 MiB', 3.5, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>模板启动中位耗时（3 轮）</span><span class="bsub">基本持平略快</span></div>
+              {bar('Go envd', '127.1 ms', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '121.1 ms', 95.3, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>10 轮 commands.run P95 尾延迟</span><span class="bsub">Rust 尾延迟更稳</span></div>
+              {bar('Go envd', '74.0 ms', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '54.1 ms', 73.1, TEAL)}
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi teal">
+              <div class="kpi-k">数据面功能与流式完整性</div>
+              <div class="kpi-v">100% 兼容</div>
+              <div class="kpi-s">155 KB 中文 UTF-8 0 乱码 · 10 MiB SHA-256 与 PTY 120×40 resize 全过</div>
+            </div>
+            <div class="kpi iris">
+              <div class="kpi-k">模板注入实测要点</div>
+              <div class="kpi-v">musl + --cmd</div>
+              <div class="kpi-s">避免 Ubuntu 22.04 glibc 2.35 差异；原镜像含 /usr/bin/envd 时覆盖 --cmd 防端口冲突</div>
+            </div>
+          </div>
+        </div>
+        """
+        right = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">高并发克隆、SNAT 稳定性与 DAMON 内核实测</span>
+            <span class="pill teal">0 SNAT 失败</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi teal">
+              <div class="kpi-k">8× 并发创建 + 执行（总墙钟）</div>
+              <div class="kpi-v">1.154 s</div>
+              <div class="kpi-s">单沙箱 640–1,114 ms；8 个并发全部一次成功</div>
+            </div>
+            <div class="kpi iris">
+              <div class="kpi-k">4× 同快照并发克隆（#2379）</div>
+              <div class="kpi-v">0.482 s</div>
+              <div class="kpi-s">单克隆 479–481 ms；4 个独立 hostname 零冲突</div>
+            </div>
+            <div class="kpi teal">
+              <div class="kpi-k">12 活跃沙箱峰值 SNAT（#2516）</div>
+              <div class="kpi-v">0 alloc fail</div>
+              <div class="kpi-s">Cubelet /v1/metrics/network 实测失败增量 0</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-k">preStop 外部 S3 卷落盘（#2216）</div>
+              <div class="kpi-v">0.743 s</div>
+              <div class="kpi-s">kill 期间写入 virtiofs 卷，直连 S3 与新沙箱双确认</div>
+            </div>
+          </div>
+          <div class="note-box">
+            <strong>关键实测发现 — DAMON 内核编译选项核验：</strong><br/>
+            在 1 GiB VM 写入 553.3 MiB 冷 Page Cache（可用内存 34%，严格落在 <span class="mono">wmarks_low=50..mid=900</span> 区间）静置 95s 未见回收。直查 <span class="mono">zcat /proc/config.gz</span> 证实：v0.9.0 控制面正确注入了 <span class="mono">page_reporting_order=6</span>（已生效，<span class="mono">CONFIG_PAGE_REPORTING=y</span>）与 <span class="mono">damon_reclaim.*</span>，但官方发布的裸金属内核 <span class="mono">6.6.1199-0009-03_2.0.1</span> 编译项为 <strong><span class="mono"># CONFIG_DAMON is not set</span></strong>，需自编开启 DAMON 的内核方可真正触发冷页回收。
+          </div>
+        </div>
+        """
+    else:
+        kicker = 'CUBESANDBOX v0.9.0 · DATA-PLANE DAEMON, CONCURRENCY & KERNEL AUDIT'
+        title = 'Rust cube-envd vs Go envd, Parallel Clone Stress & DAMON Kernel Audit'
+        subtitle = 'Same base image (2 vCPU / 1 GiB / 2 GiB RootFS) · Static musl binary & /proc/config.gz verification'
+        footer = 'Source: v090-rust-vs-go-envd.json & v090-gap-fill-results.json · 155 KB UTF-8, 10 MiB SHA-256 & PTY 120x40 resize all PASS'
+        legend = [
+            ('Go envd 0.5.13', SLATE_DARK),
+            ('Rust cube-envd (static musl)', GEM_BLUE),
+            ('Concurrency & tail PASS', TEAL),
+            ('Kernel config finding', CORAL),
+        ]
+        left = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">Rust cube-envd vs Go envd 0.5.13 Head-to-Head</span>
+            <span class="pill blue">Static musl · 9.80 MiB</span>
+          </div>
+          <div class="box">
+            <div class="bgrp">
+              <div class="blbl"><span>Idle Resident Memory RSS / PSS (lower is better)</span><span class="bsub">-62.5% physical RAM</span></div>
+              {bar('Go envd', '2.32 MiB', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '0.87 MiB', 37.5, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>Virtual Address Space VmSize (lower is better)</span><span class="bsub">73.6× smaller</span></div>
+              {bar('Go envd', '1,207 MiB', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '16.4 MiB', 3.5, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>Create Median Latency (3 rounds)</span><span class="bsub">At parity / faster</span></div>
+              {bar('Go envd', '127.1 ms', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '121.1 ms', 95.3, GEM_BLUE)}
+            </div>
+            <div class="bgrp">
+              <div class="blbl"><span>10-Round commands.run P95 Tail Latency</span><span class="bsub">Tighter tail on Rust</span></div>
+              {bar('Go envd', '74.0 ms', 100.0, SLATE_DARK)}
+              {bar('Rust envd', '54.1 ms', 73.1, TEAL)}
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi teal">
+              <div class="kpi-k">Data-Plane Parity &amp; Streaming</div>
+              <div class="kpi-v">100% PASS</div>
+              <div class="kpi-s">155 KB Chinese UTF-8 (0 U+FFFD), 10 MiB SHA-256 &amp; PTY 120×40 resize verified</div>
+            </div>
+            <div class="kpi iris">
+              <div class="kpi-k">Template Injection Lessons</div>
+              <div class="kpi-v">musl + --cmd</div>
+              <div class="kpi-s">Static musl avoids Ubuntu 22.04 glibc 2.35 mismatch; override --cmd if base bundles /usr/bin/envd</div>
+            </div>
+          </div>
+        </div>
+        """
+        right = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">Parallel Clones, SNAT Stability &amp; DAMON Kernel Audit</span>
+            <span class="pill teal">0 SNAT Failures</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi teal">
+              <div class="kpi-k">8× Parallel Create + Exec (Wall)</div>
+              <div class="kpi-v">1.154 s</div>
+              <div class="kpi-s">640–1,114 ms per sandbox; all 8 succeeded on first attempt</div>
+            </div>
+            <div class="kpi iris">
+              <div class="kpi-k">4× Same-Snapshot Parallel Clones</div>
+              <div class="kpi-v">0.482 s</div>
+              <div class="kpi-s">479–481 ms per clone; 4 unique hostnames (#2379)</div>
+            </div>
+            <div class="kpi teal">
+              <div class="kpi-k">SNAT Alloc Failures @ 12 Active VMs</div>
+              <div class="kpi-v">0 failures</div>
+              <div class="kpi-s">Verified via Cubelet /v1/metrics/network (#2516)</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-k">preStop External S3 Flush (#2216)</div>
+              <div class="kpi-v">0.743 s</div>
+              <div class="kpi-s">Flushed to virtiofs volume on kill; verified via direct S3 &amp; fresh VM</div>
+            </div>
+          </div>
+          <div class="note-box">
+            <strong>Critical Live Finding — Shipped Kernel DAMON Config:</strong><br/>
+            Under a 95s low-watermark test (553.3 MiB cold cache in 1 GiB VM, 34% free inside <span class="mono">wmarks 50..900</span>), Page Cache stayed flat. Inspecting <span class="mono">zcat /proc/config.gz</span> proved <span class="mono">page_reporting_order=6</span> IS active (<span class="mono">CONFIG_PAGE_REPORTING=y</span>), whereas the shipped bare-metal kernel <span class="mono">6.6.1199-0009-03_2.0.1</span> has <strong><span class="mono"># CONFIG_DAMON is not set</span></strong> — a custom DAMON-enabled kernel is needed for proactive cold-page eviction.
+          </div>
+        </div>
+        """
+    body = f'<div class="grid-2">{left}{right}</div>'
+    return wrap_gemini_page(kicker, title, subtitle, body, footer=footer, extra_css=extra_css, legend=legend)
+
+
+def make_fig6_multinode_evacuation(lang: str) -> str:
+    cn = lang == 'cn'
+    extra_css = """
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.0fr 1.05fr;
+      gap: 14px;
+      height: 100%;
+    }
+    .panel {
+      background: #F8F9FA;
+      border: 1px solid #E8EAED;
+      border-radius: 14px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+    }
+    .panel.blue { background: #F7FAFF; border-color: #D2E3FC; }
+    .phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ptitle { font-size: 14.5px; font-weight: 600; color: #202124; }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .pill.blue { background: #E8F0FE; color: #1A73E8; }
+    .pill.teal { background: #E4F7F4; color: #0F766E; }
+    .pill.iris { background: #F1EDFF; color: #5E35B1; }
+    .tbl {
+      width: 100%;
+      border-collapse: collapse;
+      background: #FFFFFF;
+      border: 1px solid #E0E3E7;
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 11.8px;
+    }
+    .tbl th {
+      background: #F1F3F4;
+      color: #3C4043;
+      text-align: left;
+      padding: 7px 9px;
+      font-weight: 600;
+      border-bottom: 1px solid #E0E3E7;
+    }
+    .tbl td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #F1F3F4;
+      color: #202124;
+      vertical-align: middle;
+    }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tag.ok { background: #E4F7F4; color: #0F766E; }
+    .tag.warn { background: #FFF4E0; color: #B06000; }
+    .tag.no { background: #FCE8E6; color: #C5221F; }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 9px;
+    }
+    .step {
+      background: #FFFFFF;
+      border: 1px solid #E0E3E7;
+      border-left: 3.5px solid #1A73E8;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #202124;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .step.teal { border-left-color: #0F9D8A; }
+    .step.coral { border-left-color: #D93025; }
+    .step.iris { border-left-color: #6B5CE7; }
+    .step-h { font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .step-t { font-size: 11px; font-weight: 600; color: #5F6368; white-space: nowrap; }
+    .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mini {
+      background: #FFFFFF;
+      border: 1px solid #E0E3E7;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #3C4043;
+    }
+    .mini-title { color: #202124; font-weight: 600; display: block; margin-bottom: 3px; font-size: 12px; }
+    .mini strong { color: #202124; font-weight: 600; }
+    """
+    if cn:
+        kicker = 'CUBESANDBOX v0.9.0 · 双计算节点扩容、跨节点迁移与故障驱逐实测'
+        title = '双节点实测：跨节点恢复/克隆、故障驱逐与可观测闭环'
+        subtitle = 'node-compute-01 ↔ node-compute-02（同机型 56C/256GiB，cube-node-operator 84s 自动扩容就绪）'
+        footer = '数据来源：v090-multinode-results.json & v090-phase4-webhooks-metrics-recovery.json · 全部真机实测并恢复双节点健康'
+        legend = [
+            ('共享引擎跨节点通过', TEAL),
+            ('故障驱逐 / 重建路径', GEM_BLUE),
+            ('按设计跳过 / 本地边界', CORAL),
+            ('可观测与节点自愈', GEM_IRIS),
+        ]
+        left = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">跨节点 Pause/Resume &amp; 快照克隆（01 → 02）</span>
+            <span class="pill teal">文件 + RAM 完整迁移</span>
+          </div>
+          <table class="tbl">
+            <thead>
+              <tr><th>存储引擎</th><th>跨节点 Resume</th><th>跨节点 Clone</th><th>实测结论</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cubestor</strong></td>
+                <td><strong>0.504 s</strong></td>
+                <td><strong>0.570 s</strong></td>
+                <td><span class="tag ok">01→02 全过</span></td>
+              </tr>
+              <tr>
+                <td><strong>JuiceFS</strong></td>
+                <td><strong>0.326 s</strong></td>
+                <td><strong>0.372 s</strong></td>
+                <td><span class="tag ok">01→02 全过</span></td>
+              </tr>
+              <tr>
+                <td><strong>XFS 本地盘</strong></td>
+                <td>0.289 s（留 01）</td>
+                <td>130597 拒绝</td>
+                <td><span class="tag no">仅限本节点</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mini-row">
+            <div class="mini">
+              <span class="mini-title">Machine-Type 绑定（#2351）</span>
+              双节点自动归组 <span class="tag ok">type-1</span>，绑定 <code>mt-aik8s-e5v3</code> 后跨节点恢复通过，解绑零残留。
+            </div>
+            <div class="mini">
+              <span class="mini-title">cube-node Pod 重启自愈</span>
+              删除运行中 Pod 后 <strong>55.95s</strong> 重建就绪：暂停 Cubestor <strong>3.32s</strong> 恢复，运行中沙箱不中断存活。
+            </div>
+          </div>
+          <div class="mini-row">
+            <div class="mini">
+              <span class="mini-title">全 6 类 Webhook（#2080）</span>
+              created / updated / checkpointed / paused / resumed / killed <strong>12–21ms</strong> 送达，日志脱敏。
+            </div>
+            <div class="mini">
+              <span class="mini-title">CubeProxy :18082/metrics</span>
+              默认不监听端口；开启后采集 <strong>19 行</strong>真实指标，6/6 exec 上游延迟均 &lt; 8ms。
+            </div>
+          </div>
+        </div>
+        """
+        right = f"""
+        <div class="panel blue">
+          <div class="phead">
+            <span class="ptitle">真实节点宕机与故障驱逐全流程（#2083）</span>
+            <span class="pill blue">evacuate 1.28 s</span>
+          </div>
+          <div class="step-list">
+            <div class="step coral">
+              <div class="step-h"><span>1. 停掉 node-compute-02 Cubelet 并 mark-down</span><span class="step-t">心跳保护 409 → down</span></div>
+              <div>心跳活跃时 <code>mark-down</code> 返回 409 保护；心跳超时后置为 <code>down</code>（需等 1–2s 同步至 CubeMaster 缓存）。</div>
+            </div>
+            <div class="step">
+              <div class="step-h"><span>2. evacuate --dry-run → --confirm-host-down</span><span class="step-t">1.28 s · 2 重建 / 2 跳过</span></div>
+              <div>运行中的 <strong>Cubestor</strong> 与 <strong>JuiceFS</strong>（OnFailure）保留原 <code>sandbox_id</code> 在 node-01 自动重建并立即响应命令。</div>
+            </div>
+            <div class="step iris">
+              <div class="step-h"><span>3. 按设计跳过项的精确处置</span><span class="step-t">XFS + Paused 分流</span></div>
+              <div>XFS 因 <code>backend_not_shared</code> 跳过，经 <code>destroy-sandboxes</code> 离线清理；<strong>暂停态 Cubestor</strong> 在 02 宕机期间仍直接跨节点恢复至 01。</div>
+            </div>
+            <div class="step teal">
+              <div class="step-h"><span>4. 节点拉起 + recover / unisolate 归队</span><span class="step-t">41.33 s 双节点 Healthy</span></div>
+              <div>重启 node-02 <code>cube-node</code> Pod 后执行 <code>node recover</code> 与 <code>unisolate</code>，双节点全部恢复可调度状态。</div>
+            </div>
+          </div>
+        </div>
+        """
+    else:
+        kicker = 'CUBESANDBOX v0.9.0 · 2-NODE SCALE-OUT, CROSS-NODE RESTORE & EVACUATION'
+        title = '2-Node Lab: Cross-Node Restore/Clone, Fault Evacuation & Observability'
+        subtitle = 'node-compute-01 ↔ node-compute-02 (identical 56C/256GiB; auto-provisioned in 84s by cube-node-operator)'
+        footer = 'Source: v090-multinode-results.json & v090-phase4-webhooks-metrics-recovery.json · Both nodes restored healthy after tests'
+        legend = [
+            ('Shared backend cross-node PASS', TEAL),
+            ('Fault evacuation path', GEM_BLUE),
+            ('Expected skip / local boundary', CORAL),
+            ('Observability & local recovery', GEM_IRIS),
+        ]
+        left = f"""
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">Cross-Node Pause/Resume &amp; Clone (01 → 02)</span>
+            <span class="pill teal">FS + /dev/shm RAM Intact</span>
+          </div>
+          <table class="tbl">
+            <thead>
+              <tr><th>Backend</th><th>Cross Resume</th><th>Cross Clone</th><th>Verified Result</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cubestor</strong></td>
+                <td><strong>0.504 s</strong></td>
+                <td><strong>0.570 s</strong></td>
+                <td><span class="tag ok">01→02 PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>JuiceFS</strong></td>
+                <td><strong>0.326 s</strong></td>
+                <td><strong>0.372 s</strong></td>
+                <td><span class="tag ok">01→02 PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>XFS Local</strong></td>
+                <td>0.289 s (stays 01)</td>
+                <td>130597 denied</td>
+                <td><span class="tag no">Local-only</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mini-row">
+            <div class="mini">
+              <span class="mini-title">Machine-Type Binding (#2351)</span>
+              Both nodes auto-grouped into <span class="tag ok">type-1</span>; bound <code>mt-aik8s-e5v3</code> passed cross-node resume cleanly.
+            </div>
+            <div class="mini">
+              <span class="mini-title">cube-node Pod Restart Recovery</span>
+              Pod recreated in <strong>55.95s</strong>: paused Cubestor resumed in <strong>3.32s</strong>; running VM survived live.
+            </div>
+          </div>
+          <div class="mini-row">
+            <div class="mini">
+              <span class="mini-title">All 6 Webhooks (#2080)</span>
+              created / updated / checkpointed / paused / resumed / killed delivered in <strong>12–21ms</strong>; config redacted.
+            </div>
+            <div class="mini">
+              <span class="mini-title">CubeProxy :18082/metrics</span>
+              No listener by default; opt-in emitted <strong>19 lines</strong> with 6/6 exec upstream latency &lt; 8ms.
+            </div>
+          </div>
+        </div>
+        """
+        right = f"""
+        <div class="panel blue">
+          <div class="phead">
+            <span class="ptitle">Live Node Outage &amp; Fault Evacuation (#2083)</span>
+            <span class="pill blue">evacuate 1.28 s</span>
+          </div>
+          <div class="step-list">
+            <div class="step coral">
+              <div class="step-h"><span>1. Stop node-compute-02 Cubelet &amp; mark-down</span><span class="step-t">409 guard → down</span></div>
+              <div><code>mark-down</code> blocks with 409 while heartbeat is fresh; marks <code>down</code> on expiry (wait 1–2s for Master cache sync).</div>
+            </div>
+            <div class="step">
+              <div class="step-h"><span>2. evacuate --dry-run → --confirm-host-down</span><span class="step-t">1.28 s · 2 rebuilt / 2 skipped</span></div>
+              <div>Running <strong>Cubestor</strong> &amp; <strong>JuiceFS</strong> (OnFailure) rebuilt on node-01 keeping original <code>sandbox_id</code> and immediately exec-ready.</div>
+            </div>
+            <div class="step iris">
+              <div class="step-h"><span>3. Exact Handling of Skipped Workloads</span><span class="step-t">XFS + Paused split</span></div>
+              <div>XFS skipped (<code>backend_not_shared</code>) and cleared offline via <code>destroy-sandboxes</code>; <strong>paused Cubestor</strong> still resumed onto node-01 while node-02 was down.</div>
+            </div>
+            <div class="step teal">
+              <div class="step-h"><span>4. Peer Recovery + recover / unisolate</span><span class="step-t">41.33 s both Healthy</span></div>
+              <div>Restarted node-02 <code>cube-node</code> Pod, ran <code>node recover</code> &amp; <code>unisolate</code>; both nodes returned healthy and schedulable.</div>
+            </div>
+          </div>
+        </div>
+        """
+    body = f'<div class="grid-2">{left}{right}</div>'
+    return wrap_gemini_page(kicker, title, subtitle, body, footer=footer, extra_css=extra_css, legend=legend)
+
+
 def main() -> None:
     figs = [
         ('fig-01-upgrade-architecture.png', make_fig1_upgrade_arch),
         ('fig-02-feature-matrix-and-boundaries.png', make_fig2_feature_matrix),
         ('fig-03-adapter-v090-governance.png', make_fig3_adapter_governance),
         ('fig-04-storage-and-s3-benchmark.png', make_fig4_benchmarks),
+        ('fig-05-rust-envd-concurrency-and-damon.png', make_fig5_rust_envd_concurrency),
+        ('fig-06-multinode-cross-restore-and-evacuation.png', make_fig6_multinode_evacuation),
     ]
     for name, builder in figs:
         render_html_to_png(builder('cn'), CN_OUT / name)
