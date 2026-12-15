@@ -90,6 +90,19 @@ html, body {
   font-size: 11px; color: #5F6368; line-height: 1.35;
   display: flex; justify-content: space-between; gap: 16px;
 }
+.wm-bg {
+  position: absolute; inset: 0; pointer-events: none; z-index: 9;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.wm-text {
+  font-size: 56px; font-weight: 600; letter-spacing: 0.14em;
+  color: rgba(32, 33, 36, 0.045); transform: rotate(-16deg);
+  user-select: none; white-space: nowrap;
+}
+.wm-foot {
+  font-weight: 600; color: #4D6BFE; margin-left: 10px; letter-spacing: 0.02em;
+}
 """
 
 
@@ -132,7 +145,8 @@ def wrap_page(kicker: str, title: str, subtitle: str, legend_html: str, content_
   </div>
   {legend_html}
   <div class="content">{content_html}</div>
-  <div class="footer"><span>{footer_l}</span><span>{footer_r}</span></div>
+  <div class="wm-bg"><div class="wm-text">aik8s.run</div></div>
+  <div class="footer"><span>{footer_l}</span><span>{footer_r}<span class="wm-foot">aik8s.run</span></span></div>
 </div></body></html>"""
 
 
