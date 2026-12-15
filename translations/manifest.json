@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "fce99e1c0f34459173e7e02e2557dbe890556cb958f0ef9e29750a9beae0ed31",
-      "english_sha256": "c2f2569093e5d6c6619a30915b251b2fe858ef8b7bfd67c65c98050a10c996d4",
-      "reviewed_at": "2026-12-04T06:41:10Z",
+      "source_sha256": "77c56e9d41782927b46597a130c2f7327a73deb6c0169509cb004fa229787e1d",
+      "english_sha256": "2bbeb0ebcc18f384af73f435e91460c91591c650b6868bccd63e432ed7400453",
+      "reviewed_at": "2026-12-15T02:12:41.031870+00:00",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1813,6 +1813,12 @@
       "source_sha256": "c0fc4edc3fb08b55b231413f4d711d7186663d6d6db10144d73421f9199c2d1c",
       "english_sha256": "a472cbb6471f959a960644bf484fe114b2b61a6fd1cd8ca53cef2f500f9249dc",
       "reviewed_at": "2026-12-13T13:43:26.199230+00:00",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/practices/deepseek-v41-flash-1214-day0.md": {
+      "source_sha256": "16d068355e233ca14421f41df66d21fe58f2072d868e68cebac5bcd65feeae6e",
+      "english_sha256": "1e12116129d5e32ecbe7f60691496aa907304e18a3e0953778540726ebb93197",
+      "reviewed_at": "2026-12-15T02:12:40.952804+00:00",
       "review": "reviewed against source"
     }
   }

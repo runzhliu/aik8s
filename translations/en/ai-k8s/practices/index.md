@@ -28,6 +28,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 
 ## Performance, Cost, and Capacity
 
+- [DeepSeek-V4.1-Flash-1214 Day 0: H20-3e & PRO 5000 Dual-Engine Benchmarks and Comparison vs. 1017](deepseek-v41-flash-1214-day0.md)
 - [DeepSeek-V4.1-Flash-1017 Day0: vLLM on Eight H20 GPUs and Million-Token Tests](deepseek-v41-flash-1017-day0.md)
 - [DeepSeek-V4.1-Flash: vLLM 0.32.0 Upgrade Comparison](deepseek-v41-vllm032-upgrade.md)
 - [DeepSeek-V4.1-Flash: vLLM 0.33.0 and Historical 0.32.0 Comparison](deepseek-v41-vllm033-upgrade.md)
