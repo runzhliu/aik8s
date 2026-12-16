@@ -55,6 +55,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 
 ## Platform and Scheduling
 
+- [Deploying T3 Code on Kubernetes Without Tailscale: Managed Policy Hardening, Cross-Pod HTTPS Peer Links & Live Benchmarks](t3code-k8s-zero-tailscale-practice.md)
 - [NVIDIA NVCRE: GPU Cluster Readiness and Production Integration](nvidia-cluster-readiness-engine.md)
 - [Large-Scale Kubernetes Monitoring Solutions: Prometheus, VictoriaMetrics, Thanos, and Mimir](large-scale-kubernetes-monitoring-tsdb.md)
 - [Large-Scale Kubernetes Scheduler Optimization: Queues, Plugins, Search, and Parallel Architecture](large-scale-kubernetes-scheduler-optimization.md)

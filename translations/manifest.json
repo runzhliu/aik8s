@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "3899e711eb8c4d3e43280f7831641018e23a3ca04f8b1f6f8db92c32049049d6",
-      "english_sha256": "8ab30b3bf878e04360a8143c725c9fcbd21fa0ad8b1702f054da69346c78fca2",
-      "reviewed_at": "2026-12-16T09:38:54.935933+00:00",
+      "source_sha256": "5e6e4b3468cc638def3c6cd0217f7c41cac6adf1f86befd1203cd1a9aff8a1ff",
+      "english_sha256": "2f29562d301228aed641ff15a49a53aa11a30b8196e5bbbaeab9140c9d30b592",
+      "reviewed_at": "2026-12-16T15:22:37.993934+00:00",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1825,6 +1825,12 @@
       "source_sha256": "cd9ccab66d1572db278eb963f74b06de0b677e2e42722fdeda318332eeb21746",
       "english_sha256": "22e21a143e726504383ba394f01051d7499558e0a893db4b9a89a3c59f4e0e05",
       "reviewed_at": "2026-12-16T09:38:54.872300+00:00",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/practices/t3code-k8s-zero-tailscale-practice.md": {
+      "source_sha256": "9f7121057170ccbbc15037a497471aafe5246ec68943609b3e5db4509fc4c027",
+      "english_sha256": "b9e7c07936636905b30d98fd1db6f4612bbc65f6e88805d5e4ca3e598e62a27f",
+      "reviewed_at": "2026-12-16T23:40:03.988338+00:00",
       "review": "reviewed against source"
     }
   }
