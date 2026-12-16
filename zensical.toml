@@ -189,6 +189,7 @@ nav = [
       {"GPU Pending 排障" = "ai-k8s/practices/gpu-pending.md"},
       {"GPU 利用率排障" = "ai-k8s/practices/low-gpu-utilization.md"},
       {"低利用率 GPU 推理服务治理实战" = "ai-k8s/practices/low-util-gpu-serving-governance.md"},
+      {"协作降本：LLM 分类服务 L20 换 T4 实测" = "ai-k8s/practices/llm-classification-l20-to-t4-vllm-pooling.md"},
       {"NVIDIA NVCRE：GPU 集群验收" = "ai-k8s/practices/nvidia-cluster-readiness-engine.md"},
       {"推理引擎同机实测" = "ai-k8s/practices/inference-engine-benchmark.md"},
       {"Kubernetes 1.37 的 AI/LLM 价值" = "ai-k8s/practices/kubernetes-137-ai-workloads.md"},

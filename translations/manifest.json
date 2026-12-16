@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "77c56e9d41782927b46597a130c2f7327a73deb6c0169509cb004fa229787e1d",
-      "english_sha256": "2bbeb0ebcc18f384af73f435e91460c91591c650b6868bccd63e432ed7400453",
-      "reviewed_at": "2026-12-15T02:12:41.031870+00:00",
+      "source_sha256": "3899e711eb8c4d3e43280f7831641018e23a3ca04f8b1f6f8db92c32049049d6",
+      "english_sha256": "8ab30b3bf878e04360a8143c725c9fcbd21fa0ad8b1702f054da69346c78fca2",
+      "reviewed_at": "2026-12-16T09:38:54.935933+00:00",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1819,6 +1819,12 @@
       "source_sha256": "16d068355e233ca14421f41df66d21fe58f2072d868e68cebac5bcd65feeae6e",
       "english_sha256": "1e12116129d5e32ecbe7f60691496aa907304e18a3e0953778540726ebb93197",
       "reviewed_at": "2026-12-15T02:12:40.952804+00:00",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/practices/llm-classification-l20-to-t4-vllm-pooling.md": {
+      "source_sha256": "cd9ccab66d1572db278eb963f74b06de0b677e2e42722fdeda318332eeb21746",
+      "english_sha256": "22e21a143e726504383ba394f01051d7499558e0a893db4b9a89a3c59f4e0e05",
+      "reviewed_at": "2026-12-16T09:38:54.872300+00:00",
       "review": "reviewed against source"
     }
   }
