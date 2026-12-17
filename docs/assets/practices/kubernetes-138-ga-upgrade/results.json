@@ -1,0 +1,930 @@
+{
+  "date": "2026-12-17",
+  "upgrade_path": {
+    "from": "v1.38.0-rc.0",
+    "to": "v1.38.0",
+    "git_commit": "bc998a1c03da86cbfa27d4904077a94ac827033f",
+    "build_date": "2026-12-16T13:26:41Z",
+    "go_version_from": "go1.27.4",
+    "go_version_to": "go1.27.5",
+    "kustomize_version": "v5.8.3",
+    "etcd_version": "3.7.3-0",
+    "coredns_version": "v1.15.0",
+    "pause_version": "3.10.2",
+    "container_runtime": "containerd://2.4.2",
+    "cgroup_version": "cgroup v2",
+    "cni": "Cilium (kube-proxy disabled)"
+  },
+  "binaries_sha256": {
+    "linux_amd64_kubeadm": "a2d3d94a17bd3006efc729e37c48489fdadb25d2f52d4e942e4fa251fb487b12",
+    "linux_amd64_kubelet": "5d0162dbabbb0bb933e77032e488ed1f96b7276f9d52d5e1d0d6034d31ab5c44",
+    "linux_amd64_kubectl": "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd",
+    "darwin_arm64_kubectl": "6a684d35df8804a63611144380b918cbcc0874a316f0c41917fbb1c167b2b978"
+  },
+  "stage_timings_sec": {
+    "etcd_snapshot_save": 0.95,
+    "cp_offline_image_import": 5.69,
+    "kubeadm_upgrade_apply": 110.92,
+    "cp_kubelet_kubectl_restart": 1.54,
+    "worker1_inplace_host": 2.71,
+    "worker1_ready_total": 4.94,
+    "worker2_inplace_host": 2.97,
+    "worker2_ready_total": 4.27
+  },
+  "api_readyz_switchover": {
+    "total_probes": 167,
+    "ok_probes": 109,
+    "failed_probes": 58,
+    "outage_start_sec": 8.2,
+    "outage_end_sec": 50.3,
+    "estimated_outage_sec": 42.6,
+    "ok_p50_ms": 128.9,
+    "ok_p95_ms": 289.7,
+    "probes": [
+      {
+        "t_sec": 0.0,
+        "ok": true,
+        "latency_ms": 125.8
+      },
+      {
+        "t_sec": 0.63,
+        "ok": true,
+        "latency_ms": 125.2
+      },
+      {
+        "t_sec": 1.26,
+        "ok": true,
+        "latency_ms": 159.0
+      },
+      {
+        "t_sec": 1.92,
+        "ok": true,
+        "latency_ms": 151.2
+      },
+      {
+        "t_sec": 2.58,
+        "ok": true,
+        "latency_ms": 106.5
+      },
+      {
+        "t_sec": 3.2,
+        "ok": true,
+        "latency_ms": 125.6
+      },
+      {
+        "t_sec": 3.84,
+        "ok": true,
+        "latency_ms": 110.1
+      },
+      {
+        "t_sec": 4.45,
+        "ok": true,
+        "latency_ms": 224.0
+      },
+      {
+        "t_sec": 5.18,
+        "ok": true,
+        "latency_ms": 430.2
+      },
+      {
+        "t_sec": 6.12,
+        "ok": true,
+        "latency_ms": 103.9
+      },
+      {
+        "t_sec": 6.73,
+        "ok": true,
+        "latency_ms": 326.3
+      },
+      {
+        "t_sec": 7.55,
+        "ok": true,
+        "latency_ms": 124.0
+      },
+      {
+        "t_sec": 8.19,
+        "ok": false,
+        "latency_ms": 2034.8
+      },
+      {
+        "t_sec": 10.73,
+        "ok": false,
+        "latency_ms": 2033.9
+      },
+      {
+        "t_sec": 13.27,
+        "ok": false,
+        "latency_ms": 2059.1
+      },
+      {
+        "t_sec": 15.84,
+        "ok": false,
+        "latency_ms": 2041.4
+      },
+      {
+        "t_sec": 18.38,
+        "ok": false,
+        "latency_ms": 117.7
+      },
+      {
+        "t_sec": 19.0,
+        "ok": false,
+        "latency_ms": 51.5
+      },
+      {
+        "t_sec": 19.56,
+        "ok": false,
+        "latency_ms": 49.0
+      },
+      {
+        "t_sec": 20.12,
+        "ok": false,
+        "latency_ms": 56.4
+      },
+      {
+        "t_sec": 20.68,
+        "ok": false,
+        "latency_ms": 49.1
+      },
+      {
+        "t_sec": 21.24,
+        "ok": false,
+        "latency_ms": 58.5
+      },
+      {
+        "t_sec": 21.81,
+        "ok": false,
+        "latency_ms": 67.7
+      },
+      {
+        "t_sec": 22.38,
+        "ok": false,
+        "latency_ms": 59.6
+      },
+      {
+        "t_sec": 22.95,
+        "ok": false,
+        "latency_ms": 48.4
+      },
+      {
+        "t_sec": 23.5,
+        "ok": false,
+        "latency_ms": 101.6
+      },
+      {
+        "t_sec": 24.11,
+        "ok": false,
+        "latency_ms": 51.6
+      },
+      {
+        "t_sec": 24.66,
+        "ok": false,
+        "latency_ms": 113.8
+      },
+      {
+        "t_sec": 25.29,
+        "ok": false,
+        "latency_ms": 83.1
+      },
+      {
+        "t_sec": 25.88,
+        "ok": false,
+        "latency_ms": 126.6
+      },
+      {
+        "t_sec": 26.51,
+        "ok": false,
+        "latency_ms": 72.6
+      },
+      {
+        "t_sec": 27.09,
+        "ok": false,
+        "latency_ms": 65.7
+      },
+      {
+        "t_sec": 27.66,
+        "ok": false,
+        "latency_ms": 63.5
+      },
+      {
+        "t_sec": 28.23,
+        "ok": false,
+        "latency_ms": 53.9
+      },
+      {
+        "t_sec": 28.79,
+        "ok": false,
+        "latency_ms": 70.7
+      },
+      {
+        "t_sec": 29.37,
+        "ok": false,
+        "latency_ms": 375.9
+      },
+      {
+        "t_sec": 30.25,
+        "ok": false,
+        "latency_ms": 69.1
+      },
+      {
+        "t_sec": 30.83,
+        "ok": false,
+        "latency_ms": 62.9
+      },
+      {
+        "t_sec": 31.4,
+        "ok": false,
+        "latency_ms": 97.2
+      },
+      {
+        "t_sec": 32.01,
+        "ok": false,
+        "latency_ms": 84.5
+      },
+      {
+        "t_sec": 32.6,
+        "ok": false,
+        "latency_ms": 67.1
+      },
+      {
+        "t_sec": 33.17,
+        "ok": false,
+        "latency_ms": 92.2
+      },
+      {
+        "t_sec": 33.78,
+        "ok": false,
+        "latency_ms": 208.2
+      },
+      {
+        "t_sec": 34.49,
+        "ok": false,
+        "latency_ms": 64.2
+      },
+      {
+        "t_sec": 35.07,
+        "ok": false,
+        "latency_ms": 75.0
+      },
+      {
+        "t_sec": 35.64,
+        "ok": false,
+        "latency_ms": 74.2
+      },
+      {
+        "t_sec": 36.23,
+        "ok": false,
+        "latency_ms": 52.4
+      },
+      {
+        "t_sec": 36.78,
+        "ok": false,
+        "latency_ms": 55.7
+      },
+      {
+        "t_sec": 37.34,
+        "ok": false,
+        "latency_ms": 74.6
+      },
+      {
+        "t_sec": 37.92,
+        "ok": false,
+        "latency_ms": 79.9
+      },
+      {
+        "t_sec": 38.51,
+        "ok": false,
+        "latency_ms": 70.4
+      },
+      {
+        "t_sec": 39.08,
+        "ok": false,
+        "latency_ms": 52.6
+      },
+      {
+        "t_sec": 39.64,
+        "ok": false,
+        "latency_ms": 62.0
+      },
+      {
+        "t_sec": 40.2,
+        "ok": false,
+        "latency_ms": 63.2
+      },
+      {
+        "t_sec": 40.78,
+        "ok": false,
+        "latency_ms": 75.4
+      },
+      {
+        "t_sec": 41.35,
+        "ok": false,
+        "latency_ms": 55.7
+      },
+      {
+        "t_sec": 41.91,
+        "ok": false,
+        "latency_ms": 67.9
+      },
+      {
+        "t_sec": 42.48,
+        "ok": false,
+        "latency_ms": 394.0
+      },
+      {
+        "t_sec": 43.38,
+        "ok": false,
+        "latency_ms": 163.3
+      },
+      {
+        "t_sec": 44.05,
+        "ok": false,
+        "latency_ms": 170.8
+      },
+      {
+        "t_sec": 44.73,
+        "ok": false,
+        "latency_ms": 119.9
+      },
+      {
+        "t_sec": 45.35,
+        "ok": false,
+        "latency_ms": 60.3
+      },
+      {
+        "t_sec": 45.92,
+        "ok": false,
+        "latency_ms": 99.5
+      },
+      {
+        "t_sec": 46.52,
+        "ok": false,
+        "latency_ms": 62.5
+      },
+      {
+        "t_sec": 47.09,
+        "ok": false,
+        "latency_ms": 61.3
+      },
+      {
+        "t_sec": 47.65,
+        "ok": false,
+        "latency_ms": 71.3
+      },
+      {
+        "t_sec": 48.24,
+        "ok": false,
+        "latency_ms": 53.1
+      },
+      {
+        "t_sec": 48.8,
+        "ok": false,
+        "latency_ms": 66.3
+      },
+      {
+        "t_sec": 49.37,
+        "ok": false,
+        "latency_ms": 379.9
+      },
+      {
+        "t_sec": 50.25,
+        "ok": false,
+        "latency_ms": 1058.8
+      },
+      {
+        "t_sec": 51.82,
+        "ok": true,
+        "latency_ms": 117.3
+      },
+      {
+        "t_sec": 52.44,
+        "ok": true,
+        "latency_ms": 171.7
+      },
+      {
+        "t_sec": 53.11,
+        "ok": true,
+        "latency_ms": 142.3
+      },
+      {
+        "t_sec": 53.76,
+        "ok": true,
+        "latency_ms": 120.8
+      },
+      {
+        "t_sec": 54.38,
+        "ok": true,
+        "latency_ms": 130.2
+      },
+      {
+        "t_sec": 55.01,
+        "ok": true,
+        "latency_ms": 289.7
+      },
+      {
+        "t_sec": 55.8,
+        "ok": true,
+        "latency_ms": 132.1
+      },
+      {
+        "t_sec": 56.44,
+        "ok": true,
+        "latency_ms": 116.1
+      },
+      {
+        "t_sec": 57.06,
+        "ok": true,
+        "latency_ms": 129.1
+      },
+      {
+        "t_sec": 57.69,
+        "ok": true,
+        "latency_ms": 124.2
+      },
+      {
+        "t_sec": 58.32,
+        "ok": true,
+        "latency_ms": 116.6
+      },
+      {
+        "t_sec": 58.94,
+        "ok": true,
+        "latency_ms": 125.3
+      },
+      {
+        "t_sec": 59.57,
+        "ok": true,
+        "latency_ms": 105.7
+      },
+      {
+        "t_sec": 60.18,
+        "ok": true,
+        "latency_ms": 169.1
+      },
+      {
+        "t_sec": 60.86,
+        "ok": true,
+        "latency_ms": 969.5
+      },
+      {
+        "t_sec": 62.33,
+        "ok": true,
+        "latency_ms": 125.2
+      },
+      {
+        "t_sec": 62.96,
+        "ok": true,
+        "latency_ms": 101.6
+      },
+      {
+        "t_sec": 63.56,
+        "ok": true,
+        "latency_ms": 122.0
+      },
+      {
+        "t_sec": 64.19,
+        "ok": true,
+        "latency_ms": 136.0
+      },
+      {
+        "t_sec": 64.82,
+        "ok": true,
+        "latency_ms": 102.7
+      },
+      {
+        "t_sec": 65.44,
+        "ok": true,
+        "latency_ms": 128.9
+      },
+      {
+        "t_sec": 66.07,
+        "ok": true,
+        "latency_ms": 121.5
+      },
+      {
+        "t_sec": 66.7,
+        "ok": true,
+        "latency_ms": 124.7
+      },
+      {
+        "t_sec": 67.33,
+        "ok": true,
+        "latency_ms": 127.2
+      },
+      {
+        "t_sec": 67.96,
+        "ok": true,
+        "latency_ms": 112.5
+      },
+      {
+        "t_sec": 68.58,
+        "ok": true,
+        "latency_ms": 113.3
+      },
+      {
+        "t_sec": 69.2,
+        "ok": true,
+        "latency_ms": 103.7
+      },
+      {
+        "t_sec": 69.8,
+        "ok": true,
+        "latency_ms": 116.1
+      },
+      {
+        "t_sec": 70.42,
+        "ok": true,
+        "latency_ms": 115.0
+      },
+      {
+        "t_sec": 71.04,
+        "ok": true,
+        "latency_ms": 132.8
+      },
+      {
+        "t_sec": 71.67,
+        "ok": true,
+        "latency_ms": 116.5
+      },
+      {
+        "t_sec": 72.3,
+        "ok": true,
+        "latency_ms": 147.3
+      },
+      {
+        "t_sec": 72.95,
+        "ok": true,
+        "latency_ms": 123.8
+      },
+      {
+        "t_sec": 73.59,
+        "ok": true,
+        "latency_ms": 105.4
+      },
+      {
+        "t_sec": 74.19,
+        "ok": true,
+        "latency_ms": 131.5
+      },
+      {
+        "t_sec": 74.83,
+        "ok": true,
+        "latency_ms": 100.1
+      },
+      {
+        "t_sec": 75.44,
+        "ok": true,
+        "latency_ms": 135.7
+      },
+      {
+        "t_sec": 76.08,
+        "ok": true,
+        "latency_ms": 144.4
+      },
+      {
+        "t_sec": 76.73,
+        "ok": true,
+        "latency_ms": 145.2
+      },
+      {
+        "t_sec": 77.39,
+        "ok": true,
+        "latency_ms": 153.8
+      },
+      {
+        "t_sec": 78.05,
+        "ok": true,
+        "latency_ms": 191.4
+      },
+      {
+        "t_sec": 78.75,
+        "ok": true,
+        "latency_ms": 146.7
+      },
+      {
+        "t_sec": 79.4,
+        "ok": true,
+        "latency_ms": 159.8
+      },
+      {
+        "t_sec": 80.07,
+        "ok": true,
+        "latency_ms": 153.1
+      },
+      {
+        "t_sec": 80.73,
+        "ok": true,
+        "latency_ms": 508.0
+      },
+      {
+        "t_sec": 81.74,
+        "ok": true,
+        "latency_ms": 189.5
+      },
+      {
+        "t_sec": 82.44,
+        "ok": true,
+        "latency_ms": 126.7
+      },
+      {
+        "t_sec": 83.07,
+        "ok": true,
+        "latency_ms": 138.6
+      },
+      {
+        "t_sec": 83.72,
+        "ok": true,
+        "latency_ms": 123.2
+      },
+      {
+        "t_sec": 84.36,
+        "ok": true,
+        "latency_ms": 124.2
+      },
+      {
+        "t_sec": 84.99,
+        "ok": true,
+        "latency_ms": 147.5
+      },
+      {
+        "t_sec": 85.65,
+        "ok": true,
+        "latency_ms": 152.3
+      },
+      {
+        "t_sec": 86.31,
+        "ok": true,
+        "latency_ms": 163.2
+      },
+      {
+        "t_sec": 86.97,
+        "ok": true,
+        "latency_ms": 120.8
+      },
+      {
+        "t_sec": 87.59,
+        "ok": true,
+        "latency_ms": 113.4
+      },
+      {
+        "t_sec": 88.21,
+        "ok": true,
+        "latency_ms": 120.6
+      },
+      {
+        "t_sec": 88.83,
+        "ok": true,
+        "latency_ms": 114.0
+      },
+      {
+        "t_sec": 89.45,
+        "ok": true,
+        "latency_ms": 95.9
+      },
+      {
+        "t_sec": 90.05,
+        "ok": true,
+        "latency_ms": 125.0
+      },
+      {
+        "t_sec": 90.68,
+        "ok": true,
+        "latency_ms": 99.5
+      },
+      {
+        "t_sec": 91.28,
+        "ok": true,
+        "latency_ms": 131.2
+      },
+      {
+        "t_sec": 91.92,
+        "ok": true,
+        "latency_ms": 154.2
+      },
+      {
+        "t_sec": 92.58,
+        "ok": true,
+        "latency_ms": 118.0
+      },
+      {
+        "t_sec": 93.2,
+        "ok": true,
+        "latency_ms": 217.3
+      },
+      {
+        "t_sec": 93.92,
+        "ok": true,
+        "latency_ms": 133.7
+      },
+      {
+        "t_sec": 94.56,
+        "ok": true,
+        "latency_ms": 183.9
+      },
+      {
+        "t_sec": 95.24,
+        "ok": true,
+        "latency_ms": 120.3
+      },
+      {
+        "t_sec": 95.87,
+        "ok": true,
+        "latency_ms": 283.9
+      },
+      {
+        "t_sec": 96.66,
+        "ok": true,
+        "latency_ms": 257.0
+      },
+      {
+        "t_sec": 97.42,
+        "ok": true,
+        "latency_ms": 191.6
+      },
+      {
+        "t_sec": 98.12,
+        "ok": true,
+        "latency_ms": 126.0
+      },
+      {
+        "t_sec": 98.74,
+        "ok": true,
+        "latency_ms": 129.6
+      },
+      {
+        "t_sec": 99.38,
+        "ok": true,
+        "latency_ms": 117.2
+      },
+      {
+        "t_sec": 100.01,
+        "ok": true,
+        "latency_ms": 128.7
+      },
+      {
+        "t_sec": 100.64,
+        "ok": true,
+        "latency_ms": 308.4
+      },
+      {
+        "t_sec": 101.45,
+        "ok": true,
+        "latency_ms": 156.1
+      },
+      {
+        "t_sec": 102.11,
+        "ok": true,
+        "latency_ms": 104.3
+      },
+      {
+        "t_sec": 102.71,
+        "ok": true,
+        "latency_ms": 137.7
+      },
+      {
+        "t_sec": 103.36,
+        "ok": true,
+        "latency_ms": 150.5
+      },
+      {
+        "t_sec": 104.01,
+        "ok": true,
+        "latency_ms": 181.6
+      },
+      {
+        "t_sec": 104.7,
+        "ok": true,
+        "latency_ms": 125.4
+      },
+      {
+        "t_sec": 105.33,
+        "ok": true,
+        "latency_ms": 225.7
+      },
+      {
+        "t_sec": 106.07,
+        "ok": true,
+        "latency_ms": 120.5
+      },
+      {
+        "t_sec": 106.69,
+        "ok": true,
+        "latency_ms": 135.7
+      },
+      {
+        "t_sec": 107.33,
+        "ok": true,
+        "latency_ms": 121.4
+      },
+      {
+        "t_sec": 107.95,
+        "ok": true,
+        "latency_ms": 157.2
+      },
+      {
+        "t_sec": 108.62,
+        "ok": true,
+        "latency_ms": 108.0
+      },
+      {
+        "t_sec": 109.24,
+        "ok": true,
+        "latency_ms": 108.9
+      },
+      {
+        "t_sec": 109.84,
+        "ok": true,
+        "latency_ms": 139.1
+      },
+      {
+        "t_sec": 110.5,
+        "ok": true,
+        "latency_ms": 125.3
+      },
+      {
+        "t_sec": 111.12,
+        "ok": true,
+        "latency_ms": 149.5
+      },
+      {
+        "t_sec": 111.78,
+        "ok": true,
+        "latency_ms": 131.4
+      },
+      {
+        "t_sec": 112.41,
+        "ok": true,
+        "latency_ms": 173.9
+      },
+      {
+        "t_sec": 113.09,
+        "ok": true,
+        "latency_ms": 151.2
+      },
+      {
+        "t_sec": 113.75,
+        "ok": true,
+        "latency_ms": 109.2
+      },
+      {
+        "t_sec": 114.36,
+        "ok": true,
+        "latency_ms": 129.1
+      },
+      {
+        "t_sec": 114.99,
+        "ok": true,
+        "latency_ms": 105.0
+      }
+    ]
+  },
+  "continuity_audit": {
+    "non_kube_system_running_pods": 66,
+    "zero_restart_same_uid_pods": 62,
+    "leader_election_controller_restarts": 4,
+    "data_plane_business_pod_restarts": 0,
+    "leaf_certs_renewed": 11,
+    "leaf_certs_new_expiry_days": 365
+  },
+  "ga_feature_gates_verified": {
+    "PodLevelResources": "GA (1)",
+    "InPlacePodLevelResourcesVerticalScaling": "GA (1)",
+    "DRAPartitionableDevices": "GA (1)",
+    "DRADeviceBindingConditions": "GA (1)",
+    "DRAConsumableCapacity": "GA (1)",
+    "DRAFractionalCapacityRange": "GA (1)",
+    "DRADeviceTaints": "GA (1)",
+    "DRADeviceTaintRules": "GA (1)",
+    "KubeletCgroupDriverFromCRI": "GA (1)",
+    "DRANodeAllocatableResources": "Beta (0 default)",
+    "TopologyAwareWorkloadScheduling": "Beta (0 default)",
+    "PodSchedulingReadiness": "Removed",
+    "SeparateTaintEvictionController": "Removed"
+  },
+  "post_upgrade_ga_smoke": {
+    "pod_ready_ms": 1622.9,
+    "qos_class": "Guaranteed",
+    "ws_exec_ms": 595.8,
+    "ws_101": true,
+    "ws_subprotocol_v5": true,
+    "pod_resize_ms": 418.6,
+    "cgroup_before": [
+      "50000 100000",
+      "268435456"
+    ],
+    "cgroup_after": [
+      "100000 100000",
+      "536870912"
+    ],
+    "container_id_unchanged": true,
+    "restarts_before_after": [
+      0,
+      0
+    ],
+    "dra_device_taint_rule_v1_ok": true,
+    "dra_device_taint_rule_ms": 395.2,
+    "kuberc_v1_ok": true,
+    "cluster_dns_ok": true,
+    "cm_kubelet_config_has_cgroup_driver_after_apply": true
+  }
+}
