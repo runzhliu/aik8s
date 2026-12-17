@@ -276,19 +276,85 @@ For production per-user Pods, size at **`requests: 500m CPU / 1Gi–2Gi RAM`** a
 
 ---
 
-## 6. Ecosystem Integration: Bi-Directional Wiring with DSH (DeepSeek Harness) & OpenClaw (ACP + MCP)
+## 6. Hands-On Ecosystem Integration: Live Bi-Directional Tests with DSH (DeepSeek Harness) & OpenClaw (ACP + MCP)
 
-Beyond built-in OpenCode, Codex, and Claude Code drivers, T3 Code natively implements both **ACP (Agent Client Protocol, JSON-RPC 2.0 over `stdio` with automatic ACP v2/v1 negotiation)** and a **remote MCP server (`/mcp`)**, enabling bi-directional integration with open-source agent ecosystems such as **DSH (DeepSeek Harness)** and **OpenClaw**:
+Beyond built-in OpenCode, Codex, and Claude Code drivers, T3 Code natively implements both **ACP (Agent Client Protocol, JSON-RPC 2.0 over `stdio` with automatic ACP v2/v1 negotiation)** and a **remote Streamable HTTP MCP server (`/mcp`)**. Rather than speculating from documentation, we executed both integration directions live on the same `t3code-lab` cluster.
 
-| Direction | Protocol & Entrypoint | Typical Setup | Best-Fit Workflow |
+### 6.1 Direction 1 Live Test: T3 Code Driving DSH (`dsh --profile acp`) Over Local ACP
+
+We installed `@deepseek-ai/dsh@0.3.0-rc.3` into `t3code-alice-0`'s persistent volume, pointed `/home/t3/.dsh/profiles/acp/cordis.patch.yml` (`llm-pi-ai`) at our cluster-internal TLS LLM relay, and persisted `/home/t3/.dsh` on the PVC. Testing the `dsh --profile acp` `stdio` JSON-RPC handshake directly succeeded with:
+
+```json
+{
+  "protocolVersion": 1,
+  "agentInfo": { "name": "deepseek-harness-acp", "version": "0.0.1" },
+  "agentCapabilities": { "mcpCapabilities": { "http": true }, "sessionCapabilities": { "close": {}, "list": {}, "resume": {} } }
+}
+```
+
+Wiring `dsh --profile acp` into a Managed-Policy-hardened T3 Code server immediately uncovered **two real engineering pitfalls you will not see in desktop docs**:
+
+1. **Pitfall A: DSH `0.3.0-rc.3` refuses any `DSH_*`-prefixed variable in `.env`**
+   - Putting `DSH_RELAY_API_KEY=...` into `~/.dsh/.env` caused DSH to abort with `sets "DSH_RELAY_API_KEY", which only the launching environment may set`.
+   - **Fix**: DSH reserves `DSH_*` strictly for parent process env vars. Renaming the relay token to a non-reserved name (`CLUSTER_RELAY_API_KEY`) and referencing `apiKeyEnv: CLUSTER_RELAY_API_KEY` in `cordis.patch.yml` resolved the handshake immediately.
+2. **Pitfall B: `limits.maxRuntimeMode` in T3 Code `v0.1.16` strips Local ACP `commandPath`**
+   - With `limits.maxRuntimeMode: "auto-accept-edits"` active, even locking `dsh-acp` in `settings.json` or `policy.json` `settings` still failed on turn start with `AcpRegistryError: Local ACP provider requires an executable.`.
+   - **Root cause in source** (`apps/server/src/policy/managedProviders.ts`): Under `limits.maxRuntimeMode`, the server strips all `LAUNCH_CONFIG_FIELDS` (including `commandPath` and `commandArgs`), while `limits.providers.instances` only supports pinning `binaryPath` / `launchArgs`. Consequently, any `source: "local"` ACP provider (`dsh --profile acp`, `openclaw acp`) loses its executable path.
+   - **Verified workaround**: On Pods requiring Local ACP, enforce `settings.defaultRuntimeMode` (`locked: true`) alongside a locked `settings["providerInstances.dsh-acp"]` entry — preserving managed defaults and `connect: false` while letting cluster admins declaratively lock the allowed Local ACP command:
+
+```json
+"settings": {
+  "defaultRuntimeMode": { "value": "auto-accept-edits", "locked": true },
+  "providerInstances.dsh-acp": {
+    "value": {
+      "driver": "acpRegistry",
+      "displayName": "DSH (DeepSeek Harness ACP)",
+      "enabled": true,
+      "config": {
+        "source": "local",
+        "commandPath": "/data/t3/npm-global/node_modules/.bin/dsh",
+        "commandArgs": ["--profile", "acp"]
+      }
+    },
+    "locked": true
+  }
+}
+```
+
+After rolling `t3code-alice-0` with the updated policy (fingerprint `29e0aaf3ff98`), T3 Code auto-discovered the cluster relay model advertised by DSH. Running a live isolated worktree task on branch `feat/dsh-acp-live` in `demo-service` **completed in `6.3s`**, adding a `Usage` section to `README.md` (`+9 -0`). Even better, live container RSS measurements showed **DSH ACP consumed just `180 MiB` (`861 MiB` / `0.84 GiB` total Pod RSS) — cutting active Pod memory nearly in half compared to OpenCode 2 (`1,565 MiB`)**.
+
+![Real light-theme T3 Code capture: driving DSH (DeepSeek Harness) over Local ACP, finishing README.md edits in 6.3s with expanded diff](../../assets/practices/t3code-k8s-zero-tailscale/shot-05-dsh-acp-live-diff.png)
+
+> OpenClaw exposes the same stdio ACP interface via `openclaw acp` (bridging into a live OpenClaw Gateway) and can be declaratively mounted under `settings["providerInstances.<id>"]` with identical worktree, diff, and checkpoint workflows.
+
+### 6.2 Direction 2 Live Test: External Orchestrator (OpenClaw / MCP Client) Calling T3 Code Over HTTPS `/mcp`
+
+In the reverse direction — letting OpenClaw (e.g., driven from chat channels) or an upper orchestrator dispatch isolated coding work into K8s-hosted T3 Code — we executed the full **RFC 9728 discovery → RFC 7591 stateless dynamic registration → PKCE `S256` OAuth consent → Streamable HTTP MCP** chain with zero Tailscale:
+
+1. **OAuth discovery & stateless registration**: Queried `https://<gateway>:30773/.well-known/oauth-protected-resource/mcp` and registered `openclaw-k8s-orchestrator` dynamically at `/oauth/mcp/register` (no pre-shared client secret needed).
+2. **Policy-enforced OAuth consent screen**: Visiting `/oauth/mcp/authorize` presented five permission tiers; with `limits.maxRuntimeMode` active, `Auto` and `Full access` were visibly disabled right on the consent screen (`AIK8S Lab limits threads to Auto-accept edits.`), preventing external agents from escalating privileges:
+
+![Real light-theme T3 Code capture: PKCE OAuth consent screen for openclaw-k8s-orchestrator over HTTPS /mcp with Auto and Full access disabled by Managed Policy](../../assets/practices/t3code-k8s-zero-tailscale/shot-06-mcp-oauth-consent.png)
+
+3. **Live verification of 67 MCP tools & remote reads**: Exchanging the authorization code for a Bearer token and calling `https://<gateway>:30773/mcp` returned `200 OK` on `initialize` (`protocolVersion: 2025-06-18`), exposed **`67` MCP tools** in `tools/list` (`t3_thread_launch`, `t3_thread_wait`, `t3_thread_read`, `t3_thread_transfer`, `t3_environment_links`, `t3_project_list`, `t3_worktree_list`, `pull_request_*`, `schedule_task`, etc.), and successfully read live project and thread state via `t3_project_list` and `t3_thread_list`, while `t3 auth session list` inside the Pod immediately recorded the revocable bot session:
+
+```text
+# Verified live over https://<gateway>:30773/mcp (zero Tailscale)
+1. POST /oauth/mcp/register  -> 200 OK (openclaw-k8s-orchestrator)
+2. PKCE S256 /oauth/mcp/token -> 200 OK (Bearer, scope=orchestration:read)
+3. MCP initialize             -> 200 OK (T3 Code 0.1.16, protocolVersion=2025-06-18)
+4. MCP tools/list             -> 200 OK (67 tools exposed)
+5. MCP t3_project_list        -> 200 OK (demo-service)
+6. MCP t3_thread_list         -> 200 OK (completed threads + model metadata)
+7. t3 auth session list       -> client: openclaw-k8s-orchestrator | bot
+```
+
+| Measured Dimension | OpenCode 2 (Built-In Driver) | DSH `0.3.0-rc.3` (Local ACP) | External Orchestrator → T3 Code (HTTPS `/mcp`) |
 | :--- | :--- | :--- | :--- |
-| **T3 Code → drives DSH / OpenClaw** | Local ACP (`Settings → Providers → Show more → Local ACP command`) | `dsh` with literal args `--profile` / `acp` (the canonical example in T3 Code's ACP docs); or `openclaw` + `acp` bridging to a live OpenClaw Gateway | Unified Git worktree isolation, split diffs, checkpoints, and command approval gates inside T3 Code |
-| **OpenClaw / DSH → orchestrates T3 Code** | Remote HTTPS MCP (`https://<gateway>:30773/mcp`, PKCE OAuth) or co-located CLI (`t3 thread`) | External agents call `t3_thread_launch`, `t3_thread_wait`, `t3_thread_read`, and `t3_thread_configure`, subscribing to MCP Events / webhooks | Dispatch tasks from chat channels (OpenClaw) or upper orchestrators while delegating isolated coding & human approvals to K8s-hosted T3 Code |
-
-Two practical notes when enabling these integrations in Kubernetes:
-
-- **Managed Policy & binary pinning**: If `/etc/t3code/policy.json` restricts `allowedDrivers` or sets `maxRuntimeMode`, allow the ACP driver explicitly, pre-bake `dsh` / `openclaw` into the container image, and pin absolute `binaryPath` values so policy locking does not block configuration.
-- **Consistent approval gates & checkpoint semantics**: Agents attached via ACP inherit T3 Code's `maxRuntimeMode` ceilings (shell commands under `auto-accept-edits` still pause behind approval cards). On checkpoint rollback, because ACP agents cannot rewind internal sessions in place, T3 Code restores the Git workspace snapshot and starts a fresh ACP session with the preserved conversation history.
+| **Protocol** | Native driver | `stdio` JSON-RPC 2.0 (`dsh --profile acp`) | Streamable HTTP MCP + PKCE `S256` OAuth |
+| **Live Task Result** | `app.py` + `test_app.py` (`+33 -0`, 2 tests OK) | `README.md` (`+9 -0`, completed in `6.3s`) | `67` tools exposed; live project/thread reads `200 OK` |
+| **Active Pod Total RSS** | `1,565 MiB` (agent `933 MiB`) | **`861 MiB`** (agent just **`180 MiB`**) | Reuses existing server process (no extra daemon) |
+| **Key K8s Gotcha** | Set `limits.memory` ≥ `4Gi` | Avoid `DSH_*` in `.env`; on `v0.1.16` use `settings.defaultRuntimeMode` instead of `limits.maxRuntimeMode` | Requires `https://` gateway; capped by policy ceiling on OAuth consent |
 
 ---
 

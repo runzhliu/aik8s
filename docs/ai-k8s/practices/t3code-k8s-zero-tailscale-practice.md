@@ -276,19 +276,85 @@ refs/t3/orchestration-v2/checkpoints/.../ordinal/1
 
 ---
 
-## 六、延伸集成：双向对接 DSH（DeepSeek Harness）与 OpenClaw（ACP + MCP）
+## 六、实测延伸集成：双向对接 DSH（DeepSeek Harness）与 OpenClaw（ACP + MCP）
 
-除了内置的 OpenCode、Codex 与 Claude Code，T3 Code 原生实现了 **ACP（Agent Client Protocol，基于 `stdio` 的 JSON-RPC 2.0，自动协商 ACP v2/v1）** 与 **远程 MCP 服务端（`/mcp`）**，因此可以与 **DSH（DeepSeek Harness）**、**OpenClaw** 等开源 Agent 生态双向打通：
+除了内置的 OpenCode、Codex 与 Claude Code，T3 Code 原生实现了 **ACP（Agent Client Protocol，基于 `stdio` 的 JSON-RPC 2.0，自动协商 ACP v2/v1）** 与 **远程 Streamable HTTP MCP 服务端（`/mcp`）**。我们在同一套 `t3code-lab` 集群上直接对两个方向做了真实端到端实测，而非停留在文档推演。
 
-| 集成方向 | 协议与入口 | 典型用法 | 适用场景 |
+### 6.1 方向一实测：T3 Code 通过 Local ACP 驱动真实 DSH（`dsh --profile acp`）
+
+我们在 `t3code-alice-0` 的持久化目录中安装了 `@deepseek-ai/dsh@0.3.0-rc.3`，在 `/home/t3/.dsh/profiles/acp/cordis.patch.yml` 中配置 `llm-pi-ai` 指向集群内 TLS 模型中继，并挂载 PVC 持久化 `/home/t3/.dsh`。实测 `dsh --profile acp` 的 `stdio` JSON-RPC 握手直接返回：
+
+```json
+{
+  "protocolVersion": 1,
+  "agentInfo": { "name": "deepseek-harness-acp", "version": "0.0.1" },
+  "agentCapabilities": { "mcpCapabilities": { "http": true }, "sessionCapabilities": { "close": {}, "list": {}, "resume": {} } }
+}
+```
+
+但把 `dsh --profile acp` 真正挂进受 Managed Policy 管控的 T3 Code 时，我们当场踩出了 **2 个只看文档根本发现不了的真实工程坑**：
+
+1. **坑 A：DSH `0.3.0-rc.3` 禁止在 `.env` 里写 `DSH_*` 前缀变量**
+   - 最初在 `~/.dsh/.env` 写入 `DSH_RELAY_API_KEY=...` 时，DSH 启动直接报错拒绝：`sets "DSH_RELAY_API_KEY", which only the launching environment may set`。
+   - **解法**：DSH 将 `DSH_*` 保留给父进程启动环境变量；把模型中继凭据改名为非保留变量（如 `CLUSTER_RELAY_API_KEY`）并在 `cordis.patch.yml` 里设置 `apiKeyEnv: CLUSTER_RELAY_API_KEY` 后，ACP 握手立刻通过。
+2. **坑 B：T3 Code `v0.1.16` 开启 `limits.maxRuntimeMode` 会剥离 Local ACP 的 `commandPath`**
+   - 开启 `limits.maxRuntimeMode: "auto-accept-edits"` 后，即使把 `dsh-acp` 写进 `settings.json` 甚至锁进 `policy.json` 的 `settings`，拉起会话仍报错 `AcpRegistryError: Local ACP provider requires an executable.`。
+   - **源码定位**（`apps/server/src/policy/managedProviders.ts`）：在存在 `limits.maxRuntimeMode` 时，服务端会剥离所有 `LAUNCH_CONFIG_FIELDS`（包含 `commandPath` 和 `commandArgs`），但 `limits.providers.instances` 仅支持回填 `binaryPath` / `launchArgs`，导致 `source: "local"` 的 ACP Provider（包括 `dsh --profile acp` 与 `openclaw acp`）失去可执行路径。
+   - **已验证解法**：在需要启用 Local ACP 的 Pod 上，改用 `settings.defaultRuntimeMode`（`locked: true`）配合只读锁定 `settings["providerInstances.dsh-acp"]`，既保持企业默认审批模式与 `connect: false` 强锁，又允许管理员声明式下发受控 Local ACP 命令：
+
+```json
+"settings": {
+  "defaultRuntimeMode": { "value": "auto-accept-edits", "locked": true },
+  "providerInstances.dsh-acp": {
+    "value": {
+      "driver": "acpRegistry",
+      "displayName": "DSH (DeepSeek Harness ACP)",
+      "enabled": true,
+      "config": {
+        "source": "local",
+        "commandPath": "/data/t3/npm-global/node_modules/.bin/dsh",
+        "commandArgs": ["--profile", "acp"]
+      }
+    },
+    "locked": true
+  }
+}
+```
+
+策略更新并重启 `t3code-alice-0`（策略指纹 `29e0aaf3ff98`）后，T3 Code 自动探测到 DSH 广播的集群中继模型。我们在 `demo-service` 的隔离 Worktree 分支 `feat/dsh-acp-live` 上实跑文档补充任务：**耗时仅 `6.3s`**，DSH 自动修改 `README.md`（`+9 -0`）补充 `Usage` 章节并返回摘要；更惊喜的是容器内实测内存对比——**DSH ACP 进程 RSS 仅 `180 MiB`，整 Pod 总 RSS 仅 `861 MiB`（`0.84 GiB`），比 OpenCode 2 活跃态（`1,565 MiB`）整整省出一半内存**。
+
+![T3 Code 浅色界面实拍：通过 Local ACP 驱动 DSH (DeepSeek Harness) 在 6.3s 内完成 README.md 修改并展示展开 Diff](../../assets/practices/t3code-k8s-zero-tailscale/shot-05-dsh-acp-live-diff.png)
+
+> 同理，OpenClaw 通过原生 `openclaw acp`（stdio ACP Server 转发至运行中的 OpenClaw Gateway）也可按完全一致的 `settings["providerInstances.<id>"]` 方式挂载到 T3 Code，由 T3 Code 统一管理 Worktree、Diff 与 Checkpoint。
+
+### 6.2 方向二实测：外部编排器（OpenClaw / MCP Client）经 HTTPS `/mcp` 远程驱动 T3 Code
+
+反过来，如果由 OpenClaw（例如对接飞书/企微/Telegram）或上层编排器做总控、把隔离编码交给 K8s 里的 T3 Code，我们同样在零 Tailscale 环境下完整跑通了 **RFC 9728 发现 → RFC 7591 无状态动态注册 → PKCE `S256` OAuth 授权 → Streamable HTTP MCP 远程调用** 全链路：
+
+1. **OAuth 发现与动态注册**：访问网关 `https://<gateway>:30773/.well-known/oauth-protected-resource/mcp` 与 `/oauth/mcp/register`，以 `openclaw-k8s-orchestrator` 完成无状态客户端注册（无需预配 client secret）。
+2. **浏览器授权页与企业策略联动**：跳转 `/oauth/mcp/authorize` 后，授权页清晰列出 5 档权限；在开启 `limits.maxRuntimeMode` 时，页面直接置灰并拦截 `Auto` 与 `Full access`（提示 `AIK8S Lab limits threads to Auto-accept edits.`），外部 Agent 无法越权提权：
+
+![T3 Code 浅色界面实拍：外部 openclaw-k8s-orchestrator 通过 PKCE OAuth 连接 HTTPS /mcp 的授权页，Auto 与 Full access 被企业策略置灰锁定](../../assets/practices/t3code-k8s-zero-tailscale/shot-06-mcp-oauth-consent.png)
+
+3. **实测 67 个 MCP 工具与远程读写**：使用交换得到的 Bearer Token 访问 `https://<gateway>:30773/mcp`，`initialize`（`protocolVersion: 2025-06-18`）返回 `200 OK`，`tools/list` 共暴露 **`67` 个工具**（覆盖 `t3_thread_launch`、`t3_thread_wait`、`t3_thread_read`、`t3_thread_transfer`、`t3_environment_links`、`t3_project_list`、`t3_worktree_list`、`pull_request_*`、`schedule_task` 等）；随后成功远程调用 `t3_project_list` 与 `t3_thread_list` 拉回实时项目与线程数据，同时 Pod 内 `t3 auth session list` 立即记录并支持随时吊销该外部会话：
+
+```text
+# Verified live over https://<gateway>:30773/mcp (zero Tailscale)
+1. POST /oauth/mcp/register  -> 200 OK (openclaw-k8s-orchestrator)
+2. PKCE S256 /oauth/mcp/token -> 200 OK (Bearer, scope=orchestration:read)
+3. MCP initialize             -> 200 OK (T3 Code 0.1.16, protocolVersion=2025-06-18)
+4. MCP tools/list             -> 200 OK (67 tools exposed)
+5. MCP t3_project_list        -> 200 OK (demo-service)
+6. MCP t3_thread_list         -> 200 OK (completed threads + model metadata)
+7. t3 auth session list       -> client: openclaw-k8s-orchestrator | bot
+```
+
+| 实测维度 | OpenCode 2（内置驱动） | DSH `0.3.0-rc.3`（Local ACP） | 外部编排器 → T3 Code（HTTPS `/mcp`） |
 | :--- | :--- | :--- | :--- |
-| **T3 Code → 驱动 DSH / OpenClaw** | 本地 ACP（`Settings → Providers → Show more → Local ACP command`） | `dsh` + 逐行参数 `--profile` / `acp`（T3 Code 官方 ACP 文档的标准范例）；或 `openclaw` + `acp` 桥接至运行中的 OpenClaw Gateway | 用 T3 Code 统一管理 Git Worktree、Diff 审查、Checkpoint 快照与命令审批门禁 |
-| **OpenClaw / DSH → 编排 T3 Code** | 远程 HTTPS MCP（`https://<gateway>:30773/mcp`，PKCE OAuth）或同机 CLI（`t3 thread`） | 外部 Agent 调用 `t3_thread_launch`、`t3_thread_wait`、`t3_thread_read`、`t3_thread_configure` 并订阅 MCP Events / Webhook | 在 IM（如飞书/企微/Telegram）由 OpenClaw 或上层编排器统一派活，把隔离写代码与人工审批交给 K8s 里的 T3 Code |
-
-在 Kubernetes 集群中启用双向对接时，注意两点工程细节：
-
-- **Managed Policy 与路径锁定**：若 `/etc/t3code/policy.json` 启用了 `allowedDrivers` 或 `maxRuntimeMode`，需按需放行 ACP 驱动并在镜像中预装 `dsh` / `openclaw` 且固定绝对 `binaryPath`，避免被策略锁死导致 UI 无法填写路径。
-- **审批门禁与 Checkpoint 行为一致**：通过 ACP 接入的 DSH / OpenClaw 同样受 T3 Code 的 `maxRuntimeMode` 约束（在 `auto-accept-edits` 下执行 Shell 命令仍会弹出审批卡片）；执行 Checkpoint 回滚时，由于 ACP Agent 不支持原地倒带自身会话，T3 Code 会恢复 Git 工作区快照并用保留的对话历史自动拉起新会话续跑。
+| **接入协议** | 原生驱动 | `stdio` JSON-RPC 2.0（`dsh --profile acp`） | Streamable HTTP MCP + PKCE `S256` OAuth |
+| **实测单任务结果** | `app.py` + `test_app.py`（`+33 -0`，2 单测 OK） | `README.md`（`+9 -0`，`6.3s` 完成） | 暴露 `67` 个工具，远程读写项目与线程 `200 OK` |
+| **活跃 Pod 总 RSS** | `1,565 MiB`（Agent 占 `933 MiB`） | **`861 MiB`**（Agent 仅占 **`180 MiB`**） | 复用既有 Server 进程，无额外常驻进程 |
+| **关键 K8s 注意点** | `limits.memory` 至少 `4Gi` | `.env` 禁用 `DSH_*`；`v0.1.16` 需用 `settings.defaultRuntimeMode` 替代 `limits.maxRuntimeMode` | 必须经 `https://` 网关暴露，受策略权限上限实时约束 |
 
 ---
 

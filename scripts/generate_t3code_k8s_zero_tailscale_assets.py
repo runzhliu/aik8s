@@ -790,6 +790,15 @@ def main() -> None:
         ("05-environments-linked.png", "shot-02-environments-topology.png", None),
         ("08-approval-gate-in-action.png", "shot-03-command-approval-gate.png", None),
         ("11-terminal-and-diff.png", "shot-04-terminal-and-diff.png", None),
+        ("15-dsh-acp-live-diff.png", "shot-05-dsh-acp-live-diff.png", None),
+        (
+            "14-mcp-oauth-consent.png",
+            "shot-06-mcp-oauth-consent.png",
+            [
+                # Opaque mask over internal lab IP (10.x.x.x:30773) on OAuth consent subtitle
+                (810, 152, 150, 20, "&lt;gateway&gt;:30773"),
+            ],
+        ),
     ]
     for src_name, dst_name, redactions in shots:
         src = RAW_SHOTS_DIR / src_name

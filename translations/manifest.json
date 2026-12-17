@@ -1828,9 +1828,9 @@
       "review": "reviewed against source"
     },
     "ai-k8s/practices/t3code-k8s-zero-tailscale-practice.md": {
-      "source_sha256": "9f7121057170ccbbc15037a497471aafe5246ec68943609b3e5db4509fc4c027",
-      "english_sha256": "b9e7c07936636905b30d98fd1db6f4612bbc65f6e88805d5e4ca3e598e62a27f",
-      "reviewed_at": "2026-12-16T23:40:03.988338+00:00",
+      "source_sha256": "f4594ca72e24734dddd393cfd11f45a59bb253d5d7cd6244f1eb9cd315867b22",
+      "english_sha256": "06bfd9097b80d049d43cfe3df02709a6508ea285cb5d3894bc8ff6b01b8179a5",
+      "reviewed_at": "2026-12-17T00:09:36.230984+00:00",
       "review": "reviewed against source"
     }
   }
