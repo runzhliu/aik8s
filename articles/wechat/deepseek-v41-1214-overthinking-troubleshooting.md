@@ -67,7 +67,7 @@
 
 翻看 `1214` 线上容器真实启动日志，平台侧也主动查出了两个硬伤：
 
-- **引擎版本滞后**：线上跑的是 **`vLLM 0.33.0b1`**（10 月底/11 月初的预发布 Beta 版），早于 `1214` 权重及新版模板发布；而在 `8×RTX PRO 5000 72GB`（Blackwell SM120）上，我们此前的 1214 Day0 四机实测已经验证，**SGLang SM120 的解码速度大幅领先 vLLM**。
+- **引擎版本滞后**：线上跑的是 **`vLLM 0.33.0b1`**（10 月底/11 月初的预发布 Beta 版），早于 `1214` 权重及新版模板发布；而在 `8×RTX PRO 5000 72GB`（Blackwell SM120）上，我们此前的 [DeepSeek-V4.1-Flash-1214 Day 0 四机实测](https://mp.weixin.qq.com/s/h2bWqhK07D1NDGaAGB8JJw) 已经验证，**SGLang SM120 的解码速度大幅领先 vLLM**。
 - **外部 `MooncakeStoreConnector` 在空转**：线上配置了嵌入式 Mooncake KV 连接器，但启动日志明确打印 `num_segments=0 (host=0, device=0)`、`enable_offload=False`。24 小时内累计产生 **`368,568` 次操作**，而 `external_prefix_cache_hits` 命中率实测为 **`0.0%`**（所有缓存命中其实全来自本卡 GPU），白白增加链路开销与启动重启风险。
 
 ## 四、8×RTX PRO 5000 72GB 同卡受控回放：四个确定性结论
@@ -135,6 +135,14 @@
 在大模型推理时代，模型权重、Prompt 模板、Agent 历史编排、推理引擎与 GPU 架构已经深度咬合。平台工程与算法团队最高效的配合方式，不是各自守着自己那半张监控图争论，而是**平台侧主动多走一步——懂模板源码、会给监控去噪、直接起隔离同卡环境做受控回放**，用确定性数据把争议变成共识。
 
 完整双语技术文档、全部原始脱敏数据（`results.json`）及完整启动命令，可点击文末“阅读原文”查看。
+
+## 往期相关实测（点击直达）
+
+- [DeepSeek-V4.1-Flash-1214 Day 0 实测：H20-3e 与 PRO 5000 引擎大反转，对比 1017 再涨 67%](https://mp.weixin.qq.com/s/h2bWqhK07D1NDGaAGB8JJw)
+- [DeepSeek-V4.1-Flash-1017 Day0：八卡 H20 实测（对比原 V4.1）](https://mp.weixin.qq.com/s/xkH7weLI5nS1ObGwLjwMnw)
+- [八张 H20-3e 实测 vLLM 0.33：DeepSeek-V4.1-Flash 比 0.32 快多少？](https://mp.weixin.qq.com/s/Pq8sfkF5FVMKJwrXqGMK5Q)
+- [协作降本：双活 LLM 分类服务从 L20 换 T4 的 FP16 与 vLLM Pooling 实测](https://mp.weixin.qq.com/s/aWiUSDmfCHovVO3IKFSjkQ)
+- [“低利用率 GPU 推理服务”为什么缩不下去？25 个线上服务的四维硬件穿透与降本实战](https://mp.weixin.qq.com/s/aYkwTgj2MfKo2fXhm3_DOw)
 
 ## 参考资料
 

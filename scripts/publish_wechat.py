@@ -153,10 +153,12 @@ def inline_styles(fragment: str, *, h2_style: str = "left") -> BeautifulSoup:
     # Match the metadata emitted by the WeChat rich-text editor. Plain
     # <a href> tags can be removed when a draft is saved through the API.
     for anchor in section.find_all("a", href=True):
+        href = str(anchor.get("href", ""))
+        host = urlparse(href).netloc.lower()
         anchor["target"] = "_blank"
         anchor["linktype"] = "text"
         anchor["textvalue"] = anchor.get_text(" ", strip=True)
-        anchor["tab"] = "outerlink"
+        anchor["tab"] = "innerlink" if host.endswith("mp.weixin.qq.com") else "outerlink"
         anchor["data-linktype"] = "2"
 
     for code in section.find_all("code"):

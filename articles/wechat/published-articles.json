@@ -1,0 +1,327 @@
+[
+  {
+    "date": "2026-12-16",
+    "title": "协作降本：双活 LLM 分类服务从 L20 换 T4 的 FP16 与 vLLM Pooling 实测",
+    "url": "https://mp.weixin.qq.com/s/aWiUSDmfCHovVO3IKFSjkQ"
+  },
+  {
+    "date": "2026-12-15",
+    "title": "DeepSeek-V4.1-Flash-1214 Day 0 实测：H20-3e 与 PRO 5000 引擎大反转，对比 1017 再涨 67%",
+    "url": "https://mp.weixin.qq.com/s/h2bWqhK07D1NDGaAGB8JJw"
+  },
+  {
+    "date": "2026-12-11",
+    "title": "老卡新用：用稀疏 MoE 与低比特量化把 400+ 张闲置 T4 改造成离线大模型刷数工厂",
+    "url": "https://mp.weixin.qq.com/s/MaVQyCeiCoy5crCe8eYCXw"
+  },
+  {
+    "date": "2026-12-09",
+    "title": "以AI-Buddy为例：传统AI平台如何Agent 化",
+    "url": "https://mp.weixin.qq.com/s/rgyUVs95Id-Jqm-qSEzuRA"
+  },
+  {
+    "date": "2026-12-09",
+    "title": "以AI-Buddy为例：传统AI与大模型平台，如何系统性Agent化？",
+    "url": "https://mp.weixin.qq.com/s/8ulwwlhs2rtvz8T89xD2eQ"
+  },
+  {
+    "date": "2026-12-05",
+    "title": "双卡 H20-3e 跑 Qwen4-35B-A3B BF16 实测：NV18 TP=2 飙至 369 tok/s，何时该用 TP=2、何时选双副本？",
+    "url": "https://mp.weixin.qq.com/s/_FV2idu1wA_7vnL6_UrV7w"
+  },
+  {
+    "date": "2026-12-05",
+    "title": "单卡 H20-3e 141GB 跑 Qwen4-35B-A3B BF16：全驻 HBM3e 飙至 330 tok/s，并与 PRO 5000 FP8 跨代对照",
+    "url": "https://mp.weixin.qq.com/s/FIZ6Lbpf8ZiGRnBMLbRflg"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "单卡 RTX PRO 5000 72GB 跑 Qwen4-35B-A3B-FP8：vLLM 与 SGLang Day-0 实测",
+    "url": "https://mp.weixin.qq.com/s/bVilpFBGeOI44A5Z4BYQhw"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "AI 时代不必再“谈重构色变”：零后端改动重构 10 年容器云控制台前端的策略与实测",
+    "url": "https://mp.weixin.qq.com/s/5gcCS3LsdyW8mvz9jbecyA"
+  },
+  {
+    "date": "2026-11-26",
+    "title": "“低利用率 GPU 推理服务”为什么缩不下去？25 个线上服务的四维硬件穿透与降本实战",
+    "url": "https://mp.weixin.qq.com/s/aYkwTgj2MfKo2fXhm3_DOw"
+  },
+  {
+    "date": "2026-11-23",
+    "title": "用 AIBrix ModelClaim 让多个模型共享一张 GPU",
+    "url": "https://mp.weixin.qq.com/s/rQgHK3lr1KPO_T7OO6Ygmg"
+  },
+  {
+    "date": "2026-11-15",
+    "title": "CubeSandbox Agent Adapter v0.7：让 Agent 在沙箱里清洗数据、跑任务、做快照",
+    "url": "https://mp.weixin.qq.com/s/TYWC9aj06HZvIqGlrZB6Ew"
+  },
+  {
+    "date": "2026-11-15",
+    "title": "CubeSandbox 升级到 v0.8.0：旧模板为什么用不了新快照？",
+    "url": "https://mp.weixin.qq.com/s/VD5h6kmj9Uvvuq_fcK73Rg"
+  },
+  {
+    "date": "2026-11-13",
+    "title": "单卡 H20-3e 跑 MiniMax-H3-Image：2K、4K 出图与并发实测",
+    "url": "https://mp.weixin.qq.com/s/CL7NV3ig1lLo5jHOWUoChg"
+  },
+  {
+    "date": "2026-11-04",
+    "title": "八张 H20-3e 实测 vLLM 0.33：DeepSeek-V4.1-Flash 比 0.32 快多少？",
+    "url": "https://mp.weixin.qq.com/s/Pq8sfkF5FVMKJwrXqGMK5Q"
+  },
+  {
+    "date": "2026-11-01",
+    "title": "把 DeepSeek Super-agent 部署到 Kubernetes：从群聊需求到代码 PR",
+    "url": "https://mp.weixin.qq.com/s/tcNqmV67trd5tX-gDRpqNw"
+  },
+  {
+    "date": "2026-10-27",
+    "title": "vLLM 升到 0.32.0，DeepSeek V4.1 真的快了吗？八卡 H20-3e 实测",
+    "url": "https://mp.weixin.qq.com/s/2HyotrnghSc7-FtzUUQjoQ"
+  },
+  {
+    "date": "2026-10-24",
+    "title": "MiniMax-M3.1-Flash Day0：八张 H20-3e，实测百万 Token",
+    "url": "https://mp.weixin.qq.com/s/0kGuSCAVvrDg2WjQffl0kg"
+  },
+  {
+    "date": "2026-10-18",
+    "title": "DeepSeek-V4.1-Flash-1017 Day0：八卡 H20 实测（对比原 V4.1）",
+    "url": "https://mp.weixin.qq.com/s/xkH7weLI5nS1ObGwLjwMnw"
+  },
+  {
+    "date": "2026-09-26",
+    "title": "MiMo-V2.6-Pro-RL 首测：八张 H20-3e 的 vLLM 实测",
+    "url": "https://mp.weixin.qq.com/s/7Dngf3eAlajd0GUgMpH1HQ"
+  },
+  {
+    "date": "2026-09-23",
+    "title": "MiMo-V2.6-Flash-RL Day 0实测",
+    "url": "https://mp.weixin.qq.com/s/O4pdaBuScOYxE3GsKU9lDA"
+  },
+  {
+    "date": "2026-09-22",
+    "title": "NSFW 大招 Qwen-Image-2.1：SGLang 与 vLLM-Omni 实测",
+    "url": "https://mp.weixin.qq.com/s/Xgr5DZKIBXPrrUjdhEMCzw"
+  },
+  {
+    "date": "2026-09-20",
+    "title": "一场由 Koordinator Webhook 多副本证书竞态引发的意外",
+    "url": "https://mp.weixin.qq.com/s/z60rCKeejmOJl9u6lTDfAA"
+  },
+  {
+    "date": "2026-09-12",
+    "title": "Qwen3.8-2.4T-A95B-FP8：32 张 H20-3e 跑 SGLang",
+    "url": "https://mp.weixin.qq.com/s/9gWas5j9G3ugY9W8WNOKdA"
+  },
+  {
+    "date": "2026-09-11",
+    "title": "RBG 把副本拉起来了，用户请求就恢复了吗？",
+    "url": "https://mp.weixin.qq.com/s/DPcYA4RM2o_uAzL7BNZrog"
+  },
+  {
+    "date": "2026-09-11",
+    "title": "DeepSeek-V4.1-Flash Day 0：八卡 H20，SGLang 与 vLLM 实测",
+    "url": "https://mp.weixin.qq.com/s/hn1TVP8ug_kfYcsV5ZsYFQ"
+  },
+  {
+    "date": "2026-09-11",
+    "title": "CubeSandbox Agent Adapter v0.5：不记账，就不执行",
+    "url": "https://mp.weixin.qq.com/s/r2qdet2efaUIJX7qJ9Idiw"
+  },
+  {
+    "date": "2026-09-10",
+    "title": "用 AIBrix 做路由实测：缓存命中了，请求为什么还在等？",
+    "url": "https://mp.weixin.qq.com/s/q7O-02zcfmMXMMnWuKZCSA"
+  },
+  {
+    "date": "2026-09-08",
+    "title": "MiniMax-M3 实测：8 张 H20，SGLang 还是 vLLM?",
+    "url": "https://mp.weixin.qq.com/s/jH0P8QQmfB5gqFHJfQtSPg"
+  },
+  {
+    "date": "2026-09-07",
+    "title": "四张 H20-3e 跑 MiniMax H3：5 秒视频要多久？",
+    "url": "https://mp.weixin.qq.com/s/q_6hO_Gcgm1vFpylmkuHZA"
+  },
+  {
+    "date": "2026-09-04",
+    "title": "CubeSandbox Agent Adapter v0.3：四种 Agent 开始共用长任务、回滚和分支",
+    "url": "https://mp.weixin.qq.com/s/usqmvXDt7qL-hDK1EwSPag"
+  },
+  {
+    "date": "2026-09-03",
+    "title": "Ling-3.0-flash 实测：4×H20，SGLang 还是 vLLM？",
+    "url": "https://mp.weixin.qq.com/s/e8ejkmTtzJ5ZhboD_y4DuQ"
+  },
+  {
+    "date": "2026-09-03",
+    "title": "Firecracker 实测：如何跑进 Kubernetes？",
+    "url": "https://mp.weixin.qq.com/s/z32Rf5OCFMGk_UhIZgM6ZQ"
+  },
+  {
+    "date": "2026-09-02",
+    "title": "Kimi K3 实测：16 张 H20，SGLang 还是 vLLM？",
+    "url": "https://mp.weixin.qq.com/s/rQ2uReoLb6RqEacRujLrbw"
+  },
+  {
+    "date": "2026-09-01",
+    "title": "Hy4-preview BF16 实测：16 张 H20，SGLang 还是 vLLM？",
+    "url": "https://mp.weixin.qq.com/s/e8w3Iwn0b8-6lXQTUTr9mQ"
+  },
+  {
+    "date": "2026-09-01",
+    "title": "DeepSeek-V4-Flash-Vision-Exp Day 0：4 张 H20 跑通多模态",
+    "url": "https://mp.weixin.qq.com/s/S1Wu_BFB3NTZ5agdruF7Ug"
+  },
+  {
+    "date": "2026-08-31",
+    "title": "OpenClaw 2.0 实测：它已经不只是一个聊天 Gateway",
+    "url": "https://mp.weixin.qq.com/s/yJ9o-lqVWO6DdV_yJqm7ZQ"
+  },
+  {
+    "date": "2026-08-31",
+    "title": "GLM-5.3 实测：8×H20 上 SGLang 与 vLLM 谁更快？",
+    "url": "https://mp.weixin.qq.com/s/APTD-VeNs3y5_ALlwJqQag"
+  },
+  {
+    "date": "2026-08-29",
+    "title": "家里跑着三种 Agent 后，我给它们做了一个",
+    "url": "https://mp.weixin.qq.com/s/oDWtg-ZPvmPBcmGGcD-1XQ"
+  },
+  {
+    "date": "2026-08-29",
+    "title": "家里跑着三种 Agent 后，我给它们做了一个统一的 CubeSandbox 执行控制面",
+    "url": "https://mp.weixin.qq.com/s/xWAgG7dXy09qFePBzM6QFg"
+  },
+  {
+    "date": "2026-08-28",
+    "title": "GLM-5.3-Flash Day 1 实测：我用 4×H20 跑通了 1M 上下文",
+    "url": "https://mp.weixin.qq.com/s/IUTlYTK2m1zomc5gG2y-RQ"
+  },
+  {
+    "date": "2026-08-27",
+    "title": "Qwen3.8-Flash-Next Day 0：我用 4×H20 跑",
+    "url": "https://mp.weixin.qq.com/s/GY-ptSDvWHbx1csYra1UXQ"
+  },
+  {
+    "date": "2026-08-27",
+    "title": "Qwen3.8-Flash-Next Day 0：我用 4×H20 跑通了原生 262K",
+    "url": "https://mp.weixin.qq.com/s/XE8gdsV_s3BMZhREu8U29w"
+  },
+  {
+    "date": "2026-08-26",
+    "title": "DeepSeek V4双机16卡训练，RDMA真能快 47%",
+    "url": "https://mp.weixin.qq.com/s/rCOOseEcBVi9BwszcM9BWw"
+  },
+  {
+    "date": "2026-08-26",
+    "title": "DeepSeek V4双机 16 卡训练，RDMA 真能快 47%？",
+    "url": "https://mp.weixin.qq.com/s/wb8qL9YKVU6_qRgaRsOMQQ"
+  },
+  {
+    "date": "2026-08-24",
+    "title": "SGLang v0.5.18 真的更快吗？我用一张 L20 连测 0.5.16、0.5.17 和 0.5.18",
+    "url": "https://mp.weixin.qq.com/s/9LV2pEg3LMtXhDwbSHfSmA"
+  },
+  {
+    "date": "2026-08-18",
+    "title": "KV 传输快了 22 倍，短请求却更慢：GLM-5.2 P/D 的 RDMA 实测",
+    "url": "https://mp.weixin.qq.com/s/2UkScs65tv912Rody_Rhwg"
+  },
+  {
+    "date": "2026-08-17",
+    "title": "MiniMax Music 3 来了：如何搭建一个 AI 歌曲工作室",
+    "url": "https://mp.weixin.qq.com/s/E_tBV45ptEvY5-_rFThwAg"
+  },
+  {
+    "date": "2026-08-15",
+    "title": "Qwen3.8-27B：一组 vLLM 与 SGLang 测试数据",
+    "url": "https://mp.weixin.qq.com/s/g0BpFL5rFpr0lgk4hyfU0g"
+  },
+  {
+    "date": "2026-08-14",
+    "title": "DeepSeek Harness 开源后，我把它和 Chrome 一起装进了 Docker 与 Kubernetes",
+    "url": "https://mp.weixin.qq.com/s/tTVulbyOoUPJe6qIG-8uig"
+  },
+  {
+    "date": "2026-08-14",
+    "title": "DeepSeek Harness 刚开源，我给它补了一个 Dockerfile",
+    "url": "https://mp.weixin.qq.com/s/UBJVJZri5-prU5bhUEx7XQ"
+  },
+  {
+    "date": "2026-08-12",
+    "title": "大模型冷启动优化实践：从 23 分钟基线到 5 分钟目标",
+    "url": "https://mp.weixin.qq.com/s/0IWC2Qr3IURcPOlz0dnrpA"
+  },
+  {
+    "date": "2026-08-11",
+    "title": "花两倍 H20，首 Token 快 47%：DeepSeek V4 Flash 的 P/D 分离值不值？",
+    "url": "https://mp.weixin.qq.com/s/vRDh99jiiDxKSGj0PYK_pg"
+  },
+  {
+    "date": "2026-08-11",
+    "title": "大模型时代 GPU 开发平台踩坑记：共享算力、存储与环境恢复",
+    "url": "https://mp.weixin.qq.com/s/NJL00vcAW303tuINyWrKng"
+  },
+  {
+    "date": "2026-04-08",
+    "title": "我把过去十年的微信聊天记录交给了AI，发生了一些意想不到的事",
+    "url": "https://mp.weixin.qq.com/s/iZs4HrBQFVZIeH2ELafQKA"
+  },
+  {
+    "date": "2026-03-22",
+    "title": "openclaw-weixin插件深度分析报告",
+    "url": "https://mp.weixin.qq.com/s/7CmCrqTAN5oTGDH_0bTqMg"
+  },
+  {
+    "date": "2026-03-05",
+    "title": "我把Antigravity装进Docker还顺便解决了音频问题",
+    "url": "https://mp.weixin.qq.com/s/O961OfI5BvIzifWSCwCUBw"
+  },
+  {
+    "date": "2026-02-14",
+    "title": "一个让你在X上无偏阅读的小工具-ZenX",
+    "url": "https://mp.weixin.qq.com/s/jwAPY38J3vCphEdVZl7GAw"
+  },
+  {
+    "date": "2026-02-08",
+    "title": "Kubernetes Cloud Hypervisor实战: 构建安全sandbox边界",
+    "url": "https://mp.weixin.qq.com/s/nbzAHsTsbg0rN2V82HT9kA"
+  },
+  {
+    "date": "2026-02-03",
+    "title": "Kubernetes Agent Sandbox实战：调度AIO全能容器",
+    "url": "https://mp.weixin.qq.com/s/vZ3Y7UIMCmatVV0Ntrb4tw"
+  },
+  {
+    "date": "2025-03-12",
+    "title": "cilium-agent远程debug",
+    "url": "https://mp.weixin.qq.com/s/m41aDwbrj5k2HvedXkV5Rg"
+  },
+  {
+    "date": "2025-03-10",
+    "title": "Cilium的拓扑感知路由",
+    "url": "https://mp.weixin.qq.com/s/4eWT7SWclkyjs0I3BqPo9w"
+  },
+  {
+    "date": "2025-03-03",
+    "title": "Cilium的LoadBalancer的测试",
+    "url": "https://mp.weixin.qq.com/s/v19OE7FSpSfTZzvX7OPaWA"
+  },
+  {
+    "date": "2025-02-27",
+    "title": "基于Spark的vllm批量推理",
+    "url": "https://mp.weixin.qq.com/s/wW3z_1Wf61LwgQs6DxdB4g"
+  },
+  {
+    "date": "2022-07-31",
+    "title": "k8s事件中心的设想",
+    "url": "https://mp.weixin.qq.com/s/3KjETGrnYSlKzcA1oBqgQg"
+  }
+]
