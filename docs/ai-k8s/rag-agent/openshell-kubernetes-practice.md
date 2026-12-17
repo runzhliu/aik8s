@@ -415,7 +415,117 @@ filesystem read_only path '/etc' cannot be removed on a live sandbox
 
 ---
 
-## 六、上线检查清单与实践建议
+## 六、如何融合到企业内部 Agent 平台：OpenClaw、DSH 与统一控制面
+
+单点跑通 OpenShell 之后，平台团队最紧迫的问题是：**如何把 OpenShell 接进企业已经在运行的 OpenClaw（个人 Agent 沙箱）和 DeepSeek Harness（DSH，企业专家控制面），而不需要推倒重来？**
+
+> **验证边界说明**：前文第一至第四节的集群部署、三集群节点门槛与 4 组攻防实验均为真实集群实测结果；本节结合 OpenClaw 官方 `openshell` 沙箱后端规范以及本站既有 [用 CubeSandbox 增强 OpenClaw 与 DSH](cubesandbox-openclaw-dsh-enterprise-practice.md)、[CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md) 与 [企业级智能体架构综述](dsh-enterprise-agent-control-plane-and-concurrency.md) 的生产架构实践，给出企业内网融合参考架构与落地路径，尚未在同一生产多租户集群中完成全员规模并发压测。
+
+整体推荐采用**“控制面不动、执行面分层、服务目录统一收口”**的融合拓扑：
+
+![OpenShell 融合 OpenClaw 与 DSH 的企业级参考架构](../../assets/rag-agent/openshell-kubernetes/fig-04-openshell-openclaw-dsh-integration.png)
+
+### 6.1 融合 OpenClaw：两条互补路径（原生 Backend vs. 存量增量下沉）
+
+#### 路径 1A：启用 OpenClaw 原生 `openshell` Sandbox Backend（新部署 / 标准安全基线首选）
+
+OpenClaw 原生提供了受管 OpenShell 沙箱插件（`@openclaw/openshell-sandbox`，这也是 **NVIDIA NemoClaw** 参考架构的核心底座）。其核心设计是**网关与沙箱解耦**：
+
+- **OpenClaw Gateway** 留在可信控制面，继续承接企业 IM 渠道、个人 L0–L3 记忆、审批流与宿主侧受控插件；
+- **OpenShell Gateway** 运行在 Kubernetes 的 `Linux 6.2+` + `containerd 2.0+` 节点池上，通过 `openshell` CLI（mTLS）与 SSH 桥接接管所有工具执行的 `create / get / delete / ssh-config` 生命周期。
+
+安装插件并在 `openclaw.json`（或 `config.json5`）中声明 `backend: "openshell"`：
+
+```bash
+openclaw plugins install @openclaw/openshell-sandbox
+```
+
+```json5
+{
+  agents: {
+    defaults: {
+      sandbox: {
+        mode: "all",          // off | non-main | all
+        backend: "openshell",
+        scope: "session",     // session | agent | shared
+        workspaceAccess: "rw" // none | ro | rw
+      }
+    }
+  },
+  plugins: {
+    entries: {
+      openshell: {
+        enabled: true,
+        config: {
+          from: "openclaw",
+          mode: "remote"      // remote: state lives in OpenShell; mirror: sync local <-> remote around exec
+          // command: "/usr/local/bin/openshell"
+        }
+      }
+    }
+  }
+}
+```
+
+两种工作区模式按企业形态选择：
+
+- **`mode: "remote"`**：工作区直接托管在 Kubernetes OpenShell 沙箱内，最适合纯云端/无状态网关部署；
+- **`mode: "mirror"`**：保留本地或共享 PVC 上的工作区为事实源，每次 `exec` 前把代码同步进 OpenShell 沙箱，执行完再把产物回写，兼顾“个人目录连续性”与“远端零特权 Landlock 隔离”。
+
+配置完成后，可通过 `openclaw sandbox explain` 与 `openclaw sandbox list` 核对当前生效的 OpenShell 后端与活动租约。
+
+#### 路径 1B：存量“一人一沙箱”不推倒，通过 Tool Plugin 增量下沉
+
+如果企业已经为数千名员工铺开了“一人一容器”的存量 OpenClaw 个人沙箱，直接整体切换所有员工的底层后端迁移震荡过大。更稳妥的做法是**保留现有个人容器作为前台交互与记忆载体**，仅把**执行未知脚本、访问受控内部 API 或涉及敏感凭据的操作**通过 OpenClaw Tool Plugin 路由到后方的企业统一 Sandbox Adapter，再由 Adapter 调度至 Kubernetes OpenShell 节点池。
+
+---
+
+### 6.2 融合 DSH（DeepSeek Harness）：绕开本机 `dsh-sandbox`，走统一 Adapter + Cordis / MCP
+
+在对接 DSH 时，首先要明确一个架构边界（我们在 [用 CubeSandbox 增强 OpenClaw 与 DSH](cubesandbox-openclaw-dsh-enterprise-practice.md) 中已经验证过）：
+
+> DSH 自带的 `dsh-sandbox` 面向**同操作系统本机进程限制**（bwrap / Landlock / Seatbelt），远端 Kubernetes 沙箱并不是这个本机 seam 的 backend，而是需要**替换或外置整组 Shell / 文件 / 受控执行工具**。
+
+因此，DSH 融合 OpenShell 推荐采用与 CubeSandbox 完全同构的**三步演进路径**：
+
+1. **在控制面沉淀薄层 Unified Sandbox Adapter（OpenClaw 与 DSH 共用）**：
+   - 上游承接企业 SSO、`X-OA-User`、RBAC、配额、Fail-Closed 审批单号，以及按 `sessionKey`（OpenClaw）或 `Agent ID`（DSH）维护沙箱租约与空闲自动回收；
+   - 下游实现可插拔 Driver：**`OpenShell Driver`**（对接 OpenShell Gateway mTLS / CLI，负责按专家 Profile 注入策略与 Provider 绑定）与 **`CubeSandbox Driver`**（对接 KVM MicroVM 集群）。
+2. **灰度试点（路径 2B · Workspace Skill）→ 全员推广（路径 2A · Cordis Tool Plugin / MCP Server）**：
+   - 灰度期在单个专家 Profile 工作区放入轻量 Skill 与包装 CLI，零修改全局 DSH 配置即可跑通受控脚本验证；
+   - 生产期升级为标准 Cordis Tool Plugin（或受认证 MCP Server），向模型暴露 `sandbox_exec`、`sandbox_policy_status`、`sandbox_release` 等工具，同时在对应高敏专家 Profile 中**硬禁用 DSH 宿主 Shell 与宿主文件系统工具**；
+   - 在受信任工作区或 `$DSH_HOME/AGENTS.md` 中固化强制路由规范（尤其明确**“远端 OpenShell 执行失败时禁止静默回退到本机 Shell”**），延续我们在 [CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md) 中验证过的自然语言自动路由经验。
+3. **保留 DSH 控制面原有核心优势**：
+   - DSH 的 `--permission-mode read-only`、物理分层 `Profile / Bundle / Cordis Patch`、事件溯源会话（`--session-id` 续接与 Native Web 人工接管）全部原样保留，仅把“需要动 Shell、装依赖或调受控凭据 API”的环节安全卸载给 OpenShell。
+
+---
+
+### 6.3 真正释放企业价值的关键：把内部服务目录收口为 OpenShell Provider Profile
+
+如果只是把 OpenShell 当成一个“能跑 bash 的远端容器”，它的价值只用了一半。对企业平台团队而言，OpenShell 与 OpenClaw / DSH 融合后**收益最大的一步是“凭据与出网双收口”**：
+
+1. **内部服务目录标准化**：把企业内网的统一模型网关、Git 代码托管 API、工单系统、日志检索与知识库接口，统一抽象为版本化的 `openshell profile`（类似前文 Lab 3 的 `echo-api-profile.yaml`），通过 GitOps 持续同步进 OpenShell Gateway。
+2. **彻底消灭沙箱内明文密钥**：无论是 OpenClaw 个人沙箱还是 DSH 专家会话，都不再向执行环境注入真实 `API_KEY` 或 `GIT_TOKEN`；沙箱内永远只有不透明的 `openshell:resolve:env:...` 占位符，真实 Header 仅在可信 `os-supervisor` 边界对白名单目标透明替换。
+3. **动态最小权限（按任务阶段热更新）**：在 DSH 或 OpenClaw 的工作流编排里，排障阶段给沙箱推送只读策略（`access: read-only`，仅放行特定客户端二进制查询日志/工单）；只有在通过人工审批门控（HITL）进入变更阶段后，Adapter 才调用 `openshell policy set` 临时放行变更接口，动作完成后立刻回收到 `deny-all`。
+4. **双维度强审计闭环**：把 OpenShell Gateway 的 **OCSF `1.8.0`** 事件流与 Unified Adapter 的 `X-OA-User / sessionId / profileId` 审计记录按沙箱名称与短引用关联入库，实现“哪位员工 → 通过 OpenClaw 还是 DSH → 命中哪个策略版本 → 调用了哪个内部 API 或触发了哪次拒绝”的完整追溯。
+
+---
+
+### 6.4 企业内网混合执行分层：OpenShell 与 CubeSandbox 互补路由
+
+在 5,000+ 人规模的企业 Agent 平台中（参见 [企业级智能体架构综述](dsh-enterprise-agent-control-plane-and-concurrency.md)），没有单一沙箱适合所有流量。挂在同一层 Unified Sandbox Adapter 之下，推荐按风险等级实施 **L0 / L1 / L2 三层自动分流**：
+
+| 路由层级 | 典型任务场景 | 承接执行后端 | 核心收益与资源特征 |
+| --- | --- | --- | --- |
+| **L0 · 无状态只读编排** | 知识检索、工单归因、只读日志/监控查询（约占高频流量主体） | DSH 无状态控制面直连受控只读 MCP | 零沙箱冷启动延迟，最大化推理层 Prefix Cache 复用与千级并发吞吐 |
+| **L1 · 轻量零特权安全执行** | 数据清洗脚本、受控代码验证、需调用内部模型/Git/API 且防密钥外泄的任务 | **NVIDIA OpenShell 节点池**（`Linux 6.2+` + `containerd 2.0+`，无需 KVM） | 零 `privileged`、Landlock 文件锁、L7 进程级策略热更新、零密钥注入、`~45–60 MiB` 轻量开销 |
+| **L2 · 硬件级强隔离与持久化现场** | 不可信第三方/外部代码、多租户防内核逃逸、需 noVNC 桌面人工接管或进程内存快照回滚 | **CubeSandbox / Firecracker MicroVM 节点池**（KVM 节点） | 独立 Guest Kernel、毫秒级模板拉起、Pause/Resume 与 Snapshot/Rollback |
+
+这套分层方案把 OpenShell 放到了最顺手的位置：它不需要昂贵的裸金属 KVM 节点，却能把普通云节点上原本裸奔的 L1 脚本与 API 执行任务，一次性拉升到**零特权 + 零密钥 + 进程级 L7 管控 + OCSF 审计**的企业安全基线；同时把真正需要独立 Guest Kernel 或桌面/快照的高敏 L2 任务留给 CubeSandbox MicroVM。
+
+---
+
+## 七、上线检查清单与实践建议
 
 1. **独立规划 `Linux 6.2+` + `containerd 2.0+` 节点池**：为 OpenShell 沙箱节点打上独立标签与污点，避免调度到仍在运行 `Linux 5.10`/`5.15` 或旧版 CRI 的存量节点导致 `Landlock ABI v3` 或 `SupplementalGroupsPolicyNotSupported` 报错。
 2. **用 `openshell profile import` 管理内部服务目录**：把公司内部模型网关、代码托管 API、知识库检索接口抽象为标准化的 Provider Profile，统一禁止向沙箱直接下发裸 API Key。

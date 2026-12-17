@@ -414,7 +414,117 @@ In short: **OpenShell is not a replacement for KVM/Firecracker hardware virtuali
 
 ---
 
-## 6. Production Rollout Checklist
+## 6. Integrating OpenShell into Enterprise Agent Platforms (OpenClaw, DSH, and Unified Control Planes)
+
+Once OpenShell runs reliably on Kubernetes, the next practical question for platform teams is: **how do you integrate OpenShell into existing enterprise agent platforms—such as OpenClaw (personal agent sandboxes) and DeepSeek Harness (DSH, enterprise specialist control planes)—without tearing down what already works?**
+
+> **Scope boundary**: Sections 1–4 report live cluster measurements, three-cluster node gate verification, and four hands-on security labs. This section synthesizes OpenClaw's official `openshell` sandbox backend specification with our existing production control-plane practices in [CubeSandbox Enhancing OpenClaw and DSH in Practice](cubesandbox-openclaw-dsh-enterprise-practice.md), [CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md), and [Enterprise Agent Architecture Survey](dsh-enterprise-agent-control-plane-and-concurrency.md) into a reference integration architecture; full multi-tenant fleet concurrency has not yet been load-tested on this combined stack.
+
+The recommended topology follows three principles: **keep existing control planes intact, tier the execution plane by risk, and centralize internal credentials behind a unified service catalog**:
+
+![Reference Architecture for Integrating OpenShell with OpenClaw and DSH](../../assets/rag-agent/openshell-kubernetes/fig-04-openshell-openclaw-dsh-integration.png)
+
+### 6.1 Integrating with OpenClaw: Two Complementary Paths (Native Backend vs. Incremental Offload)
+
+#### Path 1A: Native OpenClaw `openshell` Sandbox Backend (Recommended for New Deployments & Standard Baselines)
+
+OpenClaw ships a first-class managed OpenShell sandbox plugin (`@openclaw/openshell-sandbox`, the same core stack behind **NVIDIA NemoClaw**). Its core pattern cleanly separates the agent gateway from execution:
+
+- **OpenClaw Gateway** stays in the trusted control plane, continuing to handle enterprise IM channels, personal L0–L3 memory, approval workflows, and trusted host plugins.
+- **OpenShell Gateway** runs on a dedicated Kubernetes `Linux 6.2+` + `containerd 2.0+` node pool, taking over sandbox `create / get / delete / ssh-config` lifecycles via the `openshell` CLI (mTLS) and SSH transport.
+
+Install the plugin and declare `backend: "openshell"` in `openclaw.json` (or `config.json5`):
+
+```bash
+openclaw plugins install @openclaw/openshell-sandbox
+```
+
+```json5
+{
+  agents: {
+    defaults: {
+      sandbox: {
+        mode: "all",          // off | non-main | all
+        backend: "openshell",
+        scope: "session",     // session | agent | shared
+        workspaceAccess: "rw" // none | ro | rw
+      }
+    }
+  },
+  plugins: {
+    entries: {
+      openshell: {
+        enabled: true,
+        config: {
+          from: "openclaw",
+          mode: "remote"      // remote: state lives in OpenShell; mirror: sync local <-> remote around exec
+          // command: "/usr/local/bin/openshell"
+        }
+      }
+    }
+  }
+}
+```
+
+Choose the workspace mode based on how user state is managed:
+
+- **`mode: "remote"`**: Workspace state lives directly inside the remote Kubernetes OpenShell sandbox—ideal for stateless cloud gateways.
+- **`mode: "mirror"`**: Keeps a local or shared-PVC workspace canonical, syncing files into the OpenShell sandbox before each `exec` and syncing edits back afterward—combining personal workspace continuity with remote zero-privilege Landlock isolation.
+
+After restarting the gateway, run `openclaw sandbox explain` and `openclaw sandbox list` to confirm the active OpenShell backend and live sandbox leases.
+
+#### Path 1B: Incremental Offload for Existing Per-User Container Fleets
+
+If an enterprise already operates thousands of persistent per-employee OpenClaw personal containers, replacing every user's runtime overnight introduces unnecessary migration risk. A smoother transition is to **keep existing personal containers as the interactive frontend and memory store**, while routing **untrusted script execution, controlled internal API calls, and secret-bearing workflows** through an OpenClaw Tool Plugin to a shared enterprise Unified Sandbox Adapter backed by the Kubernetes OpenShell pool.
+
+---
+
+### 6.2 Integrating with DSH (DeepSeek Harness): Beyond Local `dsh-sandbox` via Unified Adapter + Cordis / MCP
+
+When integrating DSH, first respect the architectural boundary already validated in [CubeSandbox Enhancing OpenClaw and DSH in Practice](cubesandbox-openclaw-dsh-enterprise-practice.md):
+
+> DSH's built-in `dsh-sandbox` targets **same-OS local process confinement** (bwrap / Landlock / Seatbelt). Remote Kubernetes sandboxes are not plug-in backends for that local seam; instead, **the entire Shell, filesystem, and controlled execution toolset must be externalized** through plugins or a gateway.
+
+Accordingly, DSH integrates with OpenShell along the exact same three-step architecture proven with CubeSandbox:
+
+1. **Build a thin Unified Sandbox Adapter in the control plane (shared by OpenClaw and DSH)**:
+   - Upstream, the Adapter enforces enterprise SSO, `X-OA-User`, RBAC, quotas, Fail-Closed approval IDs, and per-`sessionKey` (OpenClaw) or per-`Agent ID` (DSH) lease reuse with idle reclamation.
+   - Downstream, it exposes pluggable drivers: an **`OpenShell Driver`** (talking to OpenShell Gateway over mTLS / CLI to apply per-Profile policies and provider bindings) alongside a **`CubeSandbox Driver`** (targeting KVM MicroVM pools).
+2. **Pilot with Workspace Skills (Path 2B) → Standardize on Cordis Tool Plugins / MCP Servers (Path 2A)**:
+   - During pilot rollout, drop a lightweight Skill and wrapper CLI into a single specialist Profile's workspace without altering global DSH config.
+   - For production rollout, package a standard Cordis Tool Plugin (or authenticated MCP server) exposing `sandbox_exec`, `sandbox_policy_status`, and `sandbox_release`, while **hard-disabling host Shell and host filesystem tools** on sensitive specialist Profiles.
+   - Pin explicit routing rules in trusted workspace or `$DSH_HOME/AGENTS.md` files—specifically **forbidding silent fallback to local host Shell when remote OpenShell execution fails**—mirroring the natural-language routing controls validated in [CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md).
+3. **Preserve DSH's core control-plane strengths**:
+   - DSH keeps `--permission-mode read-only`, physically layered `Profile / Bundle / Cordis Patch` configuration, and event-sourced sessions (`--session-id` resume plus Native Web human handoff), offloading only Shell, dependency execution, and credentialed API steps into OpenShell.
+
+---
+
+### 6.3 Unlocking the Highest Enterprise Leverage: Standardizing Internal Services as OpenShell Provider Profiles
+
+Treating OpenShell merely as "another remote bash container" leaves half of its value on the table. The single biggest security dividend when integrating OpenShell with OpenClaw and DSH is **unified credential and egress consolidation**:
+
+1. **Catalog internal APIs as versioned `openshell profile` specs**: Model internal LLM gateways, Git hosting APIs, ticketing systems, log query endpoints, and knowledge-base search services as declarative provider profiles (like `echo-api-profile.yaml` in Lab 3) synced to OpenShell Gateway via GitOps.
+2. **Eliminate plaintext secrets inside every sandbox**: Neither OpenClaw personal sandboxes nor DSH specialist runs receive raw `API_KEY` or `GIT_TOKEN` values. Sandboxes see only opaque `openshell:resolve:env:...` placeholders while `os-supervisor` injects real headers solely for allowlisted targets.
+3. **Stage-based least privilege via live policy hot-reload**: During read-only triage, assign an `access: read-only` policy restricted to specific client binaries. Only after a human-in-the-loop (HITL) approval gate clears a change step does the Adapter call `openshell policy set` to open the mutation endpoint temporarily, reverting to `deny-all` immediately afterward.
+4. **Two-dimensional audit correlation**: Correlate OpenShell Gateway's **OCSF `1.8.0`** audit stream with the Unified Adapter's `X-OA-User / sessionId / profileId` records by sandbox name and short reference—delivering end-to-end traceability from employee identity and agent platform down to policy version, allowed API call, or blocked exfiltration attempt.
+
+---
+
+### 6.4 Hybrid Execution Tiering: Routing Between OpenShell and CubeSandbox MicroVMs
+
+At 5,000+ employee scale (see [Enterprise Agent Architecture Survey](dsh-enterprise-agent-control-plane-and-concurrency.md)), no single isolation mechanism fits every workload. Sitting behind one Unified Sandbox Adapter, teams should route traffic across **L0 / L1 / L2 execution tiers** by task risk:
+
+| Routing Tier | Typical Workload | Execution Backend | Primary Benefit & Resource Profile |
+| --- | --- | --- | --- |
+| **L0 · Stateless Read-Only Orchestration** | Knowledge lookup, ticket triage, read-only log/metrics queries (majority of high-frequency traffic) | DSH stateless control plane calling read-only MCP tools directly | Zero sandbox cold-start latency; maximizes inference Prefix Cache hit rate and thousand-user concurrency |
+| **L1 · Lightweight Zero-Privilege Execution** | Data-cleaning scripts, controlled code checks, internal LLM/Git/API tasks requiring secret-leak prevention | **NVIDIA OpenShell node pool** (`Linux 6.2+` + `containerd 2.0+`, no KVM required) | Zero `privileged`, Landlock FS lockdown, live binary-aware L7 hot-reload, zero-secret injection, `~45–60 MiB` overhead |
+| **L2 · Hardware-Isolated & Persistent Workspaces** | Untrusted external code, multi-tenant kernel-exploit defense, noVNC desktop handoff, or memory-snapshot rollback | **CubeSandbox / Firecracker MicroVM pool** (KVM nodes) | Dedicated Guest Kernel, sub-second template launch, Pause/Resume, and Snapshot/Rollback |
+
+This tiered model puts OpenShell exactly where it shines: without requiring bare-metal KVM capacity, it elevates everyday L1 script and API workloads on ordinary cloud nodes to a **zero-privilege, zero-secret, binary-aware L7, OCSF-audited** enterprise baseline—while reserving CubeSandbox MicroVMs for L2 workloads that genuinely need a dedicated guest kernel, desktop handoff, or memory snapshots.
+
+---
+
+## 7. Production Rollout Checklist
 
 1. **Dedicate a `Linux 6.2+` + `containerd 2.0+` node pool**: Label and taint dedicated sandbox nodes so OpenShell workloads never land on legacy `Linux 5.10`/`5.15` or older CRI nodes and hit `Landlock ABI v3` or `SupplementalGroupsPolicyNotSupported` errors.
 2. **Standardize internal services via `openshell profile import`**: Model internal LLM gateways, Git APIs, and knowledge-base endpoints as provider profiles so raw API keys are never injected into sandbox containers.

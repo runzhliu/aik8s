@@ -651,14 +651,296 @@ def build_fig03(data: dict, lang: str) -> str:
     return wrap_page(kicker, title, subtitle, legend, body_html, footer_left, extra_css)
 
 
+def build_fig04(data: dict, lang: str) -> str:
+    is_zh = (lang == "zh")
+    kicker = "ENTERPRISE AGENT INTEGRATION · OPENCLAW & DSH" if not is_zh else "企业内部 AGENT 平台融合参考架构 · OPENCLAW & DSH"
+    title = (
+        "OpenShell 融合 OpenClaw 与 DSH：双路径接入、统一 Adapter 与 L0/L1/L2 分层执行"
+        if is_zh else
+        "Integrating OpenShell with OpenClaw & DSH: Dual-Path Ingress, Unified Adapter & L0/L1/L2 Routing"
+    )
+    subtitle = (
+        "OpenClaw 可通过原生 openshell 后端直连，或与 DSH 共用企业 Sandbox Adapter，把零密钥与 L7 出网治理统一收口到内部服务目录"
+        if is_zh else
+        "OpenClaw connects via its native openshell backend or shares a Unified Sandbox Adapter with DSH for zero-secret & L7 egress governance"
+    )
+
+    t = {
+        "c1_oc_h": "OpenClaw Gateway（个人前台）" if is_zh else "OpenClaw Gateway (Personal)",
+        "c1_oc_s": "企业 IM · L0–L3 记忆 · 会话审批" if is_zh else "Enterprise IM · L0–L3 Memory · Approvals",
+        "c1_oc_1": "• 路径 1A：原生 openshell Backend" if is_zh else "• Path 1A: Native openshell backend",
+        "c1_oc_2": "  @openclaw/openshell-sandbox" if is_zh else "  @openclaw/openshell-sandbox",
+        "c1_oc_3": "  remote / mirror 双工作区模式" if is_zh else "  remote / mirror workspace modes",
+        "c1_oc_4": "• 路径 1B：Tool Plugin 增量下沉" if is_zh else "• Path 1B: Tool Plugin offload",
+        "c1_oc_5": "  不推倒存量“一人一沙箱”容器" if is_zh else "  Preserves existing per-user containers",
+
+        "c1_dsh_h": "DeepSeek Harness（DSH 控制面）" if is_zh else "DeepSeek Harness (DSH Plane)",
+        "c1_dsh_s": "企业专家 Profile · 5,000+ 并发" if is_zh else "Enterprise Profiles · 5,000+ Concurrency",
+        "c1_dsh_1": "• 路径 2A：Cordis Plugin / MCP" if is_zh else "• Path 2A: Cordis Plugin / MCP",
+        "c1_dsh_2": "  对接统一 Sandbox Adapter" if is_zh else "  Connects to Unified Sandbox Adapter",
+        "c1_dsh_3": "• 路径 2B：Workspace Skill 试点" if is_zh else "• Path 2B: Workspace Skill pilot",
+        "c1_dsh_4": "• 高敏 Profile 硬禁用宿主 Shell" if is_zh else "• Hard-disable host Shell in sensitive Profiles",
+        "c1_dsh_5": "• 保留 read-only 与事件溯源会话" if is_zh else "• Keeps read-only & event-sourced sessions",
+
+        "c2_1a_h": "路径 1A · 原生 CLI / SSH 直连" if is_zh else "Path 1A · Native CLI / SSH Direct",
+        "c2_1a_1": "• backend: \"openshell\" · scope: session" if is_zh else "• backend: \"openshell\" · scope: session",
+        "c2_1a_2": "• openshell CLI (mTLS) + SSH 桥接" if is_zh else "• openshell CLI (mTLS) + SSH bridge",
+        "c2_1a_3": "• 对应 NVIDIA NemoClaw 参考架构" if is_zh else "• Matches NVIDIA NemoClaw reference stack",
+
+        "c2_ad_h": "企业统一 Sandbox Adapter（治理层）" if is_zh else "Unified Sandbox Adapter (Governance)",
+        "c2_ad_b1_t": "身份 · 租约 · Fail-Closed 门控" if is_zh else "Identity · Leases · Fail-Closed Gate",
+        "c2_ad_b1_1": "SSO / X-OA-User / RBAC / 配额" if is_zh else "SSO / X-OA-User / RBAC / Quotas",
+        "c2_ad_b1_2": "sessionKey / Agent ID 租约复用" if is_zh else "sessionKey / Agent ID lease reuse",
+        "c2_ad_b2_t": "L0 / L1 / L2 分层执行路由" if is_zh else "L0 / L1 / L2 Tiered Execution Router",
+        "c2_ad_b2_1": "L0 只读/API → DSH 无状态直连 MCP" if is_zh else "L0 Read-Only → DSH stateless MCP",
+        "c2_ad_b2_2": "L1 脚本/受控 API → OpenShell Driver" if is_zh else "L1 Scripts/APIs → OpenShell Driver",
+        "c2_ad_b2_3": "L2 强隔离/桌面/快照 → CubeSandbox" if is_zh else "L2 Strong Iso/Desktop → CubeSandbox",
+        "c2_ad_b3_t": "统一审计与 Provider 目录映射" if is_zh else "Audit Correlation & Provider Catalog",
+        "c2_ad_b3_1": "OCSF 1.8.0 ⇄ X-OA-User / sessionId" if is_zh else "OCSF 1.8.0 ⇄ X-OA-User / sessionId",
+
+        "c3_os_h": "L1 · OpenShell Kubernetes 节点池" if is_zh else "L1 · OpenShell Kubernetes Pool",
+        "c3_os_s": "Linux 6.2+ (Landlock) · containerd 2.x · 零 privileged" if is_zh else "Linux 6.2+ (Landlock) · containerd 2.x · Zero privileged",
+        "c3_os_g": "OpenShell Gateway (mTLS · AES-256-GCM · OCSF)" if is_zh else "OpenShell Gateway (mTLS · AES-256-GCM · OCSF)",
+        "c3_os_g2": "Provider Profile 托管内部模型/Git/工单凭据" if is_zh else "Provider Profiles hold internal LLM/Git/API keys",
+        "c3_os_p1": "Untrusted Sandbox Pod" if is_zh else "Untrusted Sandbox Pod",
+        "c3_os_p1s": "uid 10001 · 仅占位符" if is_zh else "uid 10001 · Placeholder",
+        "c3_os_p2": "Trusted os-supervisor" if is_zh else "Trusted os-supervisor",
+        "c3_os_p2s": "L7 进程过滤 · 透明换密钥" if is_zh else "L7 Filter · Key Swap",
+        "c3_os_f": "单沙箱 ~45–60 MiB · 零重启热更新 · 百级并发切共享池" if is_zh else "~45–60 MiB/sandbox · Live reload · Shared pool",
+
+        "c3_cs_h": "L2 · CubeSandbox / MicroVM 节点池" if is_zh else "L2 · CubeSandbox / MicroVM Pool",
+        "c3_cs_s": "KVM 节点 · 独立 Guest Kernel（互补后端）" if is_zh else "KVM Nodes · Dedicated Guest Kernel (Complementary)",
+        "c3_cs_1": "• 不可信多租户代码 / 防内核逃逸强隔离" if is_zh else "• Untrusted multi-tenant code / kernel isolation",
+        "c3_cs_2": "• noVNC 桌面接管 · 进程内存快照 · Pause/Resume" if is_zh else "• noVNC desktop · Memory snapshots · Pause/Resume",
+        "c3_cs_3": "• 与 OpenShell 同挂 Adapter，按任务风险自动分流" if is_zh else "• Coexists under Adapter, routed by task risk",
+
+        "c4_ok_h": "企业内部服务目录" if is_zh else "Internal Service Catalog",
+        "c4_ok_1": "模型网关 / Git / 工单 / 日志 API" if is_zh else "LLM Gateway / Git / Ticket / Log APIs",
+        "c4_ok_2": "os-supervisor 透明注入真实 Header" if is_zh else "os-supervisor injects real Bearer/Header",
+        "c4_ok_3": "仅放行白名单二进制 + REST 动词" if is_zh else "Enforces allowed binary + REST verb",
+
+        "c4_no_h": "未授权外泄 / 横向目标" if is_zh else "Unauthorized Exfil / Lateral",
+        "c4_no_1": "deny-by-default 2–8 ms 硬阻断" if is_zh else "deny-by-default blocked in 2–8 ms",
+        "c4_no_2": "沙箱内零明文密钥，防提示词注入外泄" if is_zh else "Zero plaintext secret inside sandbox",
+
+        "c4_siem_h": "企业审计与安全运营" if is_zh else "Enterprise Audit & SecOps",
+        "c4_siem_1": "OCSF 1.8.0 事件流 + Adapter 日志" if is_zh else "OCSF 1.8.0 stream + Adapter audit",
+        "c4_siem_2": "员工 / Agent / 沙箱三方交叉核对" if is_zh else "User / Agent / Sandbox cross-audit",
+        "c4_siem_3": "空闲租约自动回收与配额核算" if is_zh else "Idle lease auto-reclaim & quotas",
+
+        "lbl_1a": "1A",
+        "lbl_1b": "1B",
+        "lbl_2a": "2A/2B",
+        "lbl_l1": "L1",
+        "lbl_l2": "L2",
+    }
+
+    svg = f"""
+    <svg viewBox="0 0 1120 480" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"
+         style="font-family: 'Helvetica Neue', 'Hiragino Sans GB', sans-serif;">
+      <defs>
+        <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1A73E8"/>
+        </marker>
+        <marker id="a-iris" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7B61FF"/>
+        </marker>
+        <marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#137333"/>
+        </marker>
+        <marker id="a-coral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#C5221F"/>
+        </marker>
+        <marker id="a-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#5F6368"/>
+        </marker>
+      </defs>
+
+      <!-- Subtle column background frame for K8s Execution Plane -->
+      <rect x="546" y="6" width="318" height="468" rx="14" fill="#F8F9FA" stroke="#E8EAED" stroke-width="1.2"/>
+
+      <!-- ==================== COL 1: AGENT PLATFORMS ==================== -->
+      <!-- OpenClaw Card -->
+      <rect x="10" y="18" width="234" height="200" rx="11" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.7"/>
+      <rect x="10" y="18" width="234" height="34" rx="11" fill="#E8F0FE"/>
+      <rect x="10" y="42" width="234" height="10" fill="#E8F0FE"/>
+      <text x="127" y="40" text-anchor="middle" font-size="12.2" font-weight="600" fill="#1967D2">{t['c1_oc_h']}</text>
+      <text x="127" y="69" text-anchor="middle" font-size="10.3" fill="#5F6368">{t['c1_oc_s']}</text>
+      <line x1="24" y1="80" x2="230" y2="80" stroke="#E8EAED" stroke-width="1"/>
+      <text x="22" y="102" font-size="11" font-weight="600" fill="#202124">{t['c1_oc_1']}</text>
+      <text x="22" y="121" font-size="10.2" fill="#1967D2">{t['c1_oc_2']}</text>
+      <text x="22" y="139" font-size="10.2" fill="#5F6368">{t['c1_oc_3']}</text>
+      <text x="22" y="169" font-size="11" font-weight="600" fill="#202124">{t['c1_oc_4']}</text>
+      <text x="22" y="188" font-size="10.2" fill="#5F6368">{t['c1_oc_5']}</text>
+
+      <!-- DSH Card -->
+      <rect x="10" y="242" width="234" height="220" rx="11" fill="#FFFFFF" stroke="#7B61FF" stroke-width="1.7"/>
+      <rect x="10" y="242" width="234" height="34" rx="11" fill="#F3E8FD"/>
+      <rect x="10" y="266" width="234" height="10" fill="#F3E8FD"/>
+      <text x="127" y="264" text-anchor="middle" font-size="12.2" font-weight="600" fill="#7627BB">{t['c1_dsh_h']}</text>
+      <text x="127" y="293" text-anchor="middle" font-size="10.3" fill="#5F6368">{t['c1_dsh_s']}</text>
+      <line x1="24" y1="304" x2="230" y2="304" stroke="#E8EAED" stroke-width="1"/>
+      <text x="22" y="326" font-size="11" font-weight="600" fill="#202124">{t['c1_dsh_1']}</text>
+      <text x="22" y="345" font-size="10.2" fill="#5F6368">{t['c1_dsh_2']}</text>
+      <text x="22" y="372" font-size="11" font-weight="600" fill="#202124">{t['c1_dsh_3']}</text>
+      <text x="22" y="400" font-size="10.5" fill="#C5221F" font-weight="500">{t['c1_dsh_4']}</text>
+      <text x="22" y="426" font-size="10.5" fill="#3C4043">{t['c1_dsh_5']}</text>
+
+      <!-- ==================== COL 2: INGRESS & UNIFIED ADAPTER ==================== -->
+      <!-- Top Lane: Path 1A Native -->
+      <rect x="282" y="18" width="232" height="106" rx="11" fill="#FFFFFF" stroke="#1A73E8" stroke-width="1.5"/>
+      <rect x="282" y="18" width="232" height="30" rx="11" fill="#E8F0FE"/>
+      <rect x="282" y="38" width="232" height="10" fill="#E8F0FE"/>
+      <text x="398" y="38" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1967D2">{t['c2_1a_h']}</text>
+      <text x="294" y="68" font-size="10.3" fill="#202124">{t['c2_1a_1']}</text>
+      <text x="294" y="88" font-size="10.3" fill="#3C4043">{t['c2_1a_2']}</text>
+      <text x="294" y="108" font-size="10.2" fill="#5F6368">{t['c2_1a_3']}</text>
+
+      <!-- Main Lane: Unified Sandbox Adapter -->
+      <rect x="282" y="142" width="232" height="320" rx="11" fill="#FFFFFF" stroke="#7B61FF" stroke-width="1.6"/>
+      <rect x="282" y="142" width="232" height="32" rx="11" fill="#F3E8FD"/>
+      <rect x="282" y="164" width="232" height="10" fill="#F3E8FD"/>
+      <text x="398" y="163" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7627BB">{t['c2_ad_h']}</text>
+
+      <!-- Adapter Sub-box 1 -->
+      <rect x="294" y="186" width="208" height="72" rx="8" fill="#F8F9FA" stroke="#E8EAED" stroke-width="1"/>
+      <text x="304" y="205" font-size="10.8" font-weight="600" fill="#202124">{t['c2_ad_b1_t']}</text>
+      <text x="304" y="224" font-size="10.1" fill="#3C4043">• {t['c2_ad_b1_1']}</text>
+      <text x="304" y="243" font-size="10.1" fill="#5F6368">• {t['c2_ad_b1_2']}</text>
+
+      <!-- Adapter Sub-box 2 -->
+      <rect x="294" y="268" width="208" height="104" rx="8" fill="#F8F9FA" stroke="#E8EAED" stroke-width="1"/>
+      <text x="304" y="287" font-size="10.8" font-weight="600" fill="#1967D2">{t['c2_ad_b2_t']}</text>
+      <text x="304" y="309" font-size="10.1" fill="#5F6368">• {t['c2_ad_b2_1']}</text>
+      <text x="304" y="331" font-size="10.1" font-weight="600" fill="#137333">• {t['c2_ad_b2_2']}</text>
+      <text x="304" y="353" font-size="10.1" fill="#3C4043">• {t['c2_ad_b2_3']}</text>
+
+      <!-- Adapter Sub-box 3 -->
+      <rect x="294" y="382" width="208" height="68" rx="8" fill="#F8F9FA" stroke="#E8EAED" stroke-width="1"/>
+      <text x="304" y="401" font-size="10.8" font-weight="600" fill="#202124">{t['c2_ad_b3_t']}</text>
+      <text x="304" y="424" font-size="10.1" fill="#5F6368">• {t['c2_ad_b3_1']}</text>
+
+      <!-- Arrows Col 1 -> Col 2 -->
+      <line x1="244" y1="74" x2="278" y2="74" stroke="#1A73E8" stroke-width="1.8" marker-end="url(#a-blue)"/>
+      <text x="261" y="66" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1A73E8">{t['lbl_1a']}</text>
+
+      <line x1="244" y1="184" x2="278" y2="184" stroke="#7B61FF" stroke-width="1.8" marker-end="url(#a-iris)"/>
+      <text x="261" y="176" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7627BB">{t['lbl_1b']}</text>
+
+      <line x1="244" y1="340" x2="278" y2="340" stroke="#7B61FF" stroke-width="1.8" marker-end="url(#a-iris)"/>
+      <text x="261" y="332" text-anchor="middle" font-size="9" font-weight="600" fill="#7627BB">{t['lbl_2a']}</text>
+
+      <!-- ==================== COL 3: K8S EXECUTION BACKENDS ==================== -->
+      <!-- L1: OpenShell Node Pool -->
+      <rect x="558" y="18" width="294" height="270" rx="11" fill="#FFFFFF" stroke="#137333" stroke-width="1.8"/>
+      <rect x="558" y="18" width="294" height="34" rx="11" fill="#E6F4EA"/>
+      <rect x="558" y="42" width="294" height="10" fill="#E6F4EA"/>
+      <text x="705" y="40" text-anchor="middle" font-size="12.2" font-weight="600" fill="#137333">{t['c3_os_h']}</text>
+      <text x="705" y="68" text-anchor="middle" font-size="10" fill="#5F6368">{t['c3_os_s']}</text>
+
+      <!-- OpenShell Gateway box -->
+      <rect x="572" y="80" width="266" height="58" rx="8" fill="#E8F0FE" stroke="#4285F4" stroke-width="1.2"/>
+      <text x="705" y="102" text-anchor="middle" font-size="10.0" font-weight="600" fill="#1967D2">{t['c3_os_g']}</text>
+      <text x="705" y="123" text-anchor="middle" font-size="9.8" fill="#3C4043">{t['c3_os_g2']}</text>
+
+      <!-- Dual-Pod boxes side by side -->
+      <rect x="572" y="152" width="124" height="78" rx="8" fill="#FFFFFF" stroke="#EA6A5B" stroke-width="1.4"/>
+      <text x="634" y="176" text-anchor="middle" font-size="10.2" font-weight="600" fill="#C5221F">{t['c3_os_p1']}</text>
+      <text x="634" y="198" text-anchor="middle" font-size="9.5" fill="#3C4043">{t['c3_os_p1s']}</text>
+      <text x="634" y="216" text-anchor="middle" font-size="9.4" fill="#5F6368">Landlock ABI v3+</text>
+
+      <rect x="714" y="152" width="124" height="78" rx="8" fill="#FFFFFF" stroke="#137333" stroke-width="1.4"/>
+      <text x="776" y="176" text-anchor="middle" font-size="10.2" font-weight="600" fill="#137333">{t['c3_os_p2']}</text>
+      <text x="776" y="198" text-anchor="middle" font-size="9.5" fill="#3C4043">{t['c3_os_p2s']}</text>
+      <text x="776" y="216" text-anchor="middle" font-size="9.4" fill="#5F6368">TLS :5500 Boundary</text>
+
+      <!-- Connector between Sandbox and Supervisor -->
+      <line x1="696" y1="191" x2="712" y2="191" stroke="#137333" stroke-width="1.6" marker-end="url(#a-green)"/>
+
+      <!-- Bottom summary bar inside OpenShell -->
+      <rect x="572" y="242" width="266" height="32" rx="7" fill="#F8F9FA" stroke="#E8EAED" stroke-width="1"/>
+      <text x="705" y="262" text-anchor="middle" font-size="9.6" font-weight="600" fill="#137333">{t['c3_os_f']}</text>
+
+      <!-- L2: CubeSandbox / MicroVM Pool -->
+      <rect x="558" y="308" width="294" height="154" rx="11" fill="#FFFFFF" stroke="#5F6368" stroke-width="1.5"/>
+      <rect x="558" y="308" width="294" height="32" rx="11" fill="#F1F3F4"/>
+      <rect x="558" y="330" width="294" height="10" fill="#F1F3F4"/>
+      <text x="705" y="329" text-anchor="middle" font-size="11.6" font-weight="600" fill="#202124">{t['c3_cs_h']}</text>
+      <text x="705" y="357" text-anchor="middle" font-size="9.8" fill="#5F6368">{t['c3_cs_s']}</text>
+      <line x1="572" y1="368" x2="838" y2="368" stroke="#E8EAED" stroke-width="1"/>
+      <text x="572" y="390" font-size="10.0" fill="#3C4043">{t['c3_cs_1']}</text>
+      <text x="572" y="414" font-size="10.0" fill="#3C4043">{t['c3_cs_2']}</text>
+      <text x="572" y="438" font-size="10.0" font-weight="600" fill="#1967D2">{t['c3_cs_3']}</text>
+
+      <!-- Arrows Col 2 -> Col 3 -->
+      <line x1="514" y1="74" x2="554" y2="74" stroke="#1A73E8" stroke-width="1.8" marker-end="url(#a-blue)"/>
+      <line x1="514" y1="210" x2="554" y2="210" stroke="#137333" stroke-width="2" marker-end="url(#a-green)"/>
+      <text x="534" y="201" text-anchor="middle" font-size="9.8" font-weight="700" fill="#137333">{t['lbl_l1']}</text>
+
+      <line x1="514" y1="378" x2="554" y2="378" stroke="#5F6368" stroke-width="1.8" marker-end="url(#a-slate)"/>
+      <text x="534" y="369" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5F6368">{t['lbl_l2']}</text>
+
+      <!-- ==================== COL 4: INTERNAL SERVICES & AUDIT ==================== -->
+      <!-- Approved Internal Services -->
+      <rect x="896" y="18" width="214" height="128" rx="11" fill="#FFFFFF" stroke="#137333" stroke-width="1.6"/>
+      <rect x="896" y="18" width="214" height="30" rx="11" fill="#E6F4EA"/>
+      <rect x="896" y="38" width="214" height="10" fill="#E6F4EA"/>
+      <text x="1003" y="38" text-anchor="middle" font-size="11.5" font-weight="600" fill="#137333">{t['c4_ok_h']}</text>
+      <text x="908" y="69" font-size="10.3" font-weight="600" fill="#202124">• {t['c4_ok_1']}</text>
+      <text x="908" y="94" font-size="10.2" fill="#137333">• {t['c4_ok_2']}</text>
+      <text x="908" y="119" font-size="10.2" fill="#5F6368">• {t['c4_ok_3']}</text>
+
+      <!-- Blocked Exfil Target -->
+      <rect x="896" y="168" width="214" height="114" rx="11" fill="#FFFFFF" stroke="#C5221F" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <rect x="896" y="168" width="214" height="30" rx="11" fill="#FCE8E6"/>
+      <rect x="896" y="188" width="214" height="10" fill="#FCE8E6"/>
+      <text x="1003" y="188" text-anchor="middle" font-size="11.5" font-weight="600" fill="#C5221F">{t['c4_no_h']}</text>
+      <text x="908" y="221" font-size="10.3" font-weight="600" fill="#C5221F">• {t['c4_no_1']}</text>
+      <text x="908" y="248" font-size="10.2" fill="#5F6368">• {t['c4_no_2']}</text>
+
+      <!-- Enterprise Audit & SIEM -->
+      <rect x="896" y="308" width="214" height="154" rx="11" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.6"/>
+      <rect x="896" y="308" width="214" height="32" rx="11" fill="#E8F0FE"/>
+      <rect x="896" y="330" width="214" height="10" fill="#E8F0FE"/>
+      <text x="1003" y="329" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1967D2">{t['c4_siem_h']}</text>
+      <text x="908" y="364" font-size="10.3" font-weight="600" fill="#202124">• {t['c4_siem_1']}</text>
+      <text x="908" y="394" font-size="10.2" fill="#3C4043">• {t['c4_siem_2']}</text>
+      <text x="908" y="424" font-size="10.2" fill="#5F6368">• {t['c4_siem_3']}</text>
+
+      <!-- Arrows Col 3 -> Col 4 -->
+      <line x1="852" y1="84" x2="892" y2="84" stroke="#137333" stroke-width="2" marker-end="url(#a-green)"/>
+
+      <line x1="852" y1="224" x2="892" y2="224" stroke="#C5221F" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#a-coral)"/>
+      <circle cx="872" cy="224" r="8.5" fill="#FCE8E6" stroke="#C5221F" stroke-width="1.4"/>
+      <text x="872" y="228" text-anchor="middle" font-size="10.5" font-weight="700" fill="#C5221F">×</text>
+
+      <!-- Audit flow from K8s plane to SIEM -->
+      <path d="M 852 266 L 874 266 L 874 352 L 892 352" fill="none" stroke="#1A73E8" stroke-width="1.7" marker-end="url(#a-blue)"/>
+      <line x1="852" y1="406" x2="892" y2="406" stroke="#1A73E8" stroke-width="1.7" marker-end="url(#a-blue)"/>
+    </svg>
+    """
+
+    footer_left = (
+        "融合参考架构：OpenClaw 原生 openshell 后端与 DSH Adapter/Cordis 双轨落地，按 L0/L1/L2 风险等级自动路由至 OpenShell 或 CubeSandbox"
+        if is_zh else
+        "Reference integration architecture: OpenClaw native openshell backend + DSH Unified Adapter routing across L0/L1/L2 tiers"
+    )
+    return wrap_page(kicker, title, subtitle, "", f'<div style="flex:1; min-height:0;">{svg}</div>', footer_left)
+
+
 def main() -> None:
+    import sys
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     builders = [
         ("fig-01-openshell-k8s-architecture.png", build_fig01),
         ("fig-02-openshell-security-matrix-and-labs.png", build_fig02),
         ("fig-03-openshell-rss-and-latency.png", build_fig03),
+        ("fig-04-openshell-openclaw-dsh-integration.png", build_fig04),
     ]
     for fname, fn in builders:
+        if only and only not in fname:
+            continue
         for lang, out_dir in [("zh", CN_DIR), ("en", EN_DIR)]:
             out_path = out_dir / fname
             html = fn(data, lang)
