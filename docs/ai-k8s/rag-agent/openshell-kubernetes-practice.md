@@ -1,0 +1,423 @@
+---
+title: OpenShell Kubernetes 实战：节点门槛、Landlock 隔离、L7 策略热更新与零密钥注入
+description: 在三个不同内核与 CRI 的 Kubernetes 集群上实战部署 NVIDIA OpenShell v0.1.13 与 Kubernetes SIGs agent-sandbox v1.0.14，验证双 Pod 零特权架构、Linux 6.2+ Landlock 与 SupplementalGroupsPolicy=Strict 硬门槛、deny-by-default 出网与进程级 L7 REST 策略热更新、零密钥凭据注入、OCSF 1.8.0 审计及真实内存开销
+status: evolving
+last_reviewed: 2026-12-17
+---
+
+# OpenShell Kubernetes 实战：节点门槛、Landlock 隔离、L7 策略热更新与零密钥注入
+
+很多 Agent 沙箱方案把重心放在“如何快速拉起一个容器或 MicroVM”，而真正把代码执行 Agent 放进企业 Kubernetes 集群后，最先暴露的风险往往集中在三个更具体的问题上：
+
+1. **权限与文件边界**：如果沙箱需要 `privileged` 才能套一层隔离，安全团队通常不会放行；如果只是普通容器，`/var/tmp`、共享卷或误配路径依然可能被改写。
+2. **凭据泄漏**：一旦把模型 API Key、Git Token 或内部服务密钥以环境变量写进沙箱，Agent 在提示词注入或误操作下只要执行一次 `env` 或 `curl`，凭据就会直接外泄。
+3. **动态外联治理**：静态 `NetworkPolicy` 只能管到 IP/端口层，无法区分“允许 `/usr/bin/curl` 做 `GET` 只读查询，但禁止 `POST` 写入，同时禁止 `wget` 或 `python3` 访问同一地址”。
+
+**NVIDIA OpenShell**（`v0.1.13`）与 **Kubernetes SIGs `agent-sandbox`**（`v1.0.14`）正是瞄准这三件事的一套组合：它在 Kubernetes 上采用**双 Pod 零特权架构**，把不可信的沙箱容器与可信的 `os-supervisor` 代理分离在两个独立 Pod 中，通过内核 **Landlock LSM** 锁死文件系统，通过独立代理实现 **deny-by-default 出网、进程二进制感知（binary-aware）L7 REST 策略热更新**，以及**沙箱内永远不见真实密钥的透明凭据注入**。
+
+本文不依赖本地 Docker Desktop 演示模式，而是直接在 **3 个不同内核与 CRI 运行时的真实 Kubernetes 集群** 上从零部署 OpenShell `v0.1.13` Helm Chart 与 `agent-sandbox v1.0.14`，完整记录踩坑门槛、4 组端到端安全实测、OCSF `1.8.0` 审计链路与真实 RSS 内存开销。原始结构化实测数据已随仓库公开在 [results.json](../../assets/rag-agent/openshell-kubernetes/results.json)。
+
+---
+
+## 一、核心结论速览
+
+| 维度 | 实测版本 / 关键结果 | 工程含义 |
+| --- | --- | --- |
+| 核心组件版本 | `openshell` CLI & Helm Chart `0.1.13` + `agent-sandbox-controller v1.0.14`（CRD `sandboxes.agents.x-k8s.io`） | 无需特权容器，控制面基于标准 Kubernetes CRD 与 mTLS |
+| 节点硬门槛（实测双杀验证） | ① **Linux 内核 `>= 6.2`**（开启 `CONFIG_SECURITY_LANDLOCK=y`，Landlock ABI `v3+`）；② **CRI 支持 `SupplementalGroupsPolicy=Strict`**（`containerd >= 2.0` / `CRI-O >= 1.31`） | 仅满足其一控制面可起、沙箱必失败；`landlock.compatibility: best_effort` 在 Linux `5.10` 上**依然硬失败** |
+| Lab 1 · Landlock 文件系统隔离 | 沙箱 `uid=10001 gid=10001`、`drop: [ALL]`、`RuntimeDefault`；`/sandbox` 与 `/tmp` 可写，`/etc`、`/usr/local`、`/var/tmp`（原 `1777`）、`/root`、`/etc/shadow` **5/5 全部 `Permission denied`** | 不依赖 `privileged` 或嵌套容器即可在内核层锁死只读/禁写边界 |
+| Lab 2 · 出网与进程级 L7 策略热更新 | 默认 `deny-all` 阻断仅 `4–7 ms`；`openshell policy set --wait` 热更新耗时 **`11.96s`（零重启）**；`/usr/bin/curl GET` 返回 `HTTP 200`，`POST` 被 L7 拦截返回 `HTTP 403 policy_denied`，`/usr/bin/wget` 与 `/usr/bin/python3` 直接 `Errno 13 Permission denied`，未授权目标 `2 ms` 阻断 | 动态收放出口权限无需重建沙箱，且可精确到“哪个二进制 + 什么 HTTP 动词” |
+| Lab 3 · 零密钥凭据注入 | 沙箱环境变量仅为不透明占位符 `openshell:resolve:env:...`；经批准端点收到真实 `Authorization: Bearer ...`（`HTTP 200`）；外泄目标 `8 ms` 阻断 | 即使沙箱内执行 `env` 或完整 dump 进程内存，也不会暴露真实上游密钥 |
+| Lab 4 · 不可变基线、审计与内存 | 在线尝试削弱 `filesystem_policy` 被网关拒绝并写入 **OCSF `1.8.0`** 审计日志（实测 `10` 条事件）；单沙箱隔离总开销 **`~45–60 MiB` RSS**（`os-supervisor` `34–49 MiB` + `openshell-sandbox` shim `10–11 MiB`） | 静态安全基线不可在线降级；高密度场景可切换共享 Supervisor 拓扑降低内存 |
+
+---
+
+## 二、OpenShell on Kubernetes 架构与部署方式
+
+OpenShell 在 Kubernetes 中并不是自己维护一套 Pod 调度器，而是复用 Kubernetes SIGs 的 **`agent-sandbox`** 控制器来管理 `Sandbox`（`sandboxes.agents.x-k8s.io`）自定义资源，再由 OpenShell Gateway 负责策略校验、凭据加密、mTLS 接入与双 Pod 编排：
+
+![OpenShell on Kubernetes 双 Pod 零特权架构图](../../assets/rag-agent/openshell-kubernetes/fig-01-openshell-k8s-architecture.png)
+
+架构上最值得关注的设计有四个：
+
+1. **控制面自动化安全引导（`pkiInitJob`）**：安装 Helm Chart 后，初始化 Job 会自动签发集群内部 CA、Gateway 服务端与 CLI 客户端 mTLS 证书、Ed25519 JWT 签名密钥以及用于加密 Provider 凭据的 AES-256-GCM KEK，无需手工拼 TLS Secret。
+2. **双 Pod 物理隔离（Untrusted Sandbox vs Trusted `os-supervisor`）**：每个沙箱默认由两个独立 Pod 组成——不可信的沙箱 Pod 运行 Agent 代码，可信的 `os-supervisor` Pod 拥有只读根文件系统（`readOnlyRootFilesystem: true`）并持有真实策略与解密后的凭据。沙箱内进程无法访问 `os-supervisor` 的内存与文件，所有出网流量必须经过 `:5500` TLS 边界与虚拟代理地址（如 `198.18.0.5:8080`）交给 `os-supervisor` 裁决。
+3. **零特权与非 Root 强制约束**：OpenShell 拒绝 `UID 0`（`root`），无论是在客户端离线执行 `openshell policy lint`，还是向 Gateway 提交策略，都会直接校验拒绝（`run_as_user must be 'sandbox' or a numeric UID/GID in range [1, 4294967294]`）。沙箱容器以 `uid=10001 gid=10001` 运行，丢弃全部 Linux Capabilities（`drop: [ALL]`），禁用提权（`allowPrivilegeEscalation: false`），并启用 `RuntimeDefault` seccomp 与 `supplementalGroupsPolicy: Strict`。
+4. **策略静态层与动态层分离**：文件系统规则（`filesystem_policy`）、Landlock 策略、进程身份（`process`）属于创建期固化的静态边界，在线不允许放宽；而出口网络规则（`network_policies`）支持在沙箱零重启的情况下通过 `openshell policy set` 实时热更新，并保留版本历史。
+
+### 2.1 安装步骤（可复现）
+
+第一步，安装 Kubernetes SIGs `agent-sandbox` `v1.0.14` 控制器与 CRD：
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.14/manifest.yaml
+kubectl -n agent-sandbox-system rollout status deploy/agent-sandbox-controller --timeout=180s
+```
+
+第二步，通过 OCI Helm Chart 安装 OpenShell `v0.1.13`（示例开启 OCSF `1.8.0` 结构化安全审计日志，并在单副本实验中使用标准存储类）：
+
+```bash
+helm upgrade --install openshell oci://quay.io/ai-openshell/charts/openshell \
+  --version 0.1.13 \
+  --namespace openshell-lab \
+  --create-namespace \
+  --set ocsfLog.enabled=true \
+  --set sandbox.image.repository=quay.io/ai-openshell/sandbox \
+  --set sandbox.image.tag=0.1.13
+
+kubectl -n openshell-lab rollout status statefulset/openshell --timeout=240s
+```
+
+第三步，建立本地端口转发并通过集群生成的 mTLS 客户端证书完成 CLI 绑定（也可通过 Ingress/Gateway API 暴露）：
+
+```bash
+kubectl -n openshell-lab port-forward --address 127.0.0.1 svc/openshell 18080:8080 &
+
+# Export auto-bootstrapped client mTLS credentials from the cluster secret and bind gateway
+openshell status
+```
+
+绑定成功后，`openshell status` 会明确输出 `Authenticated (mTLS transport)`，此时即可在当前终端下发 `openshell sandbox`、`openshell policy`、`openshell profile` 与 `openshell provider` 命令。
+
+> **排障提示（离线/受限网络环境）**：在实测同步 `agent-sandbox-controller:v1.0.14` 镜像时，直连 `registry.k8s.io` 个别层偶尔会出现连接停滞，切换到上游 Artifact Registry 镜像地址 `us-central1-docker.pkg.dev/k8s-artifacts-prod/images/agent-sandbox/agent-sandbox-controller:v1.0.14` 并保持原生 tag 后可稳定拉取。
+
+---
+
+## 三、三集群对照实测：上线前必须先过的两道节点硬门槛
+
+很多团队在尝试 OpenShell 时，看到 Helm Chart 顺利部署、`openshell-0` 变成 `Running`、`openshell status` 返回 `Authenticated`，就以为集群已经具备运行条件。这次我们刻意在 **3 个内核版本和 CRI 运行时各不相同的真实 Kubernetes 集群**上执行了完全一致的部署与建沙箱验证，结果非常清晰地暴露出两道**缺一不可**的节点硬门槛：
+
+| 测试集群 | Kubernetes / OS | Linux 内核 | CRI 运行时 | `SupplementalGroupsPolicy=Strict` | Landlock `ABI v3+` | 控制面就绪 | 沙箱真实启动 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Cluster A** | `v1.38.0` GA（Anolis OS 8.8） | `5.10.134` | `containerd://2.4.2` | **PASS** | **FAIL**（无 `CONFIG_SECURITY_LANDLOCK`） | 是（`94.7 MiB`） | **失败** |
+| **Cluster B** | `v1.33.9`（OrbStack K8s） | `6.19.13` | `docker://29.4.0`（`cri-dockerd`） | **FAIL**（`SupplementalGroupsPolicyNotSupported`） | **PASS**（`Landlock ABI v7`） | 是 | **失败** |
+| **Cluster C** | `v1.34.1`（k3s） | `6.19.13` | `containerd://2.1.4` | **PASS** | **PASS**（`Landlock ABI v7`） | 是 | **完全通过** |
+
+### 踩坑发现 1：`landlock.compatibility: best_effort` 救不了 Linux `5.10` / `5.15`
+
+在刚升级到 [Kubernetes 1.38.0 GA](../practices/kubernetes-138-ga-upgrade-practice.md) 的 Cluster A（`Anolis OS 8.8`、`Linux 5.10.134`、`containerd://2.4.2`）上，控制面与 `SupplementalGroupsPolicy=Strict` 全部通过，但创建沙箱后 `openshell-sandbox` 立即退出，报错原文为：
+
+```text
+Landlock ABI v3 or newer (Linux 6.2+) is required, but Landlock is not implemented (kernel lacks CONFIG_SECURITY_LANDLOCK)
+```
+
+即使在策略文件中显式配置 `landlock.compatibility: best_effort`，沙箱依然在启动阶段硬失败。原因在于 `best_effort` 只负责在 **Landlock ABI v3 到 v5+ 之间**按内核能力做特性降级（例如处理部分细粒度规则），并不会在没有 Landlock LSM 的老内核（如 CentOS 8 / RHEL 8 / Anolis OS 8 / Ubuntu 20.04 默认 `5.10`、`5.15` 内核）上回退为“无隔离裸跑”。这是非常合理的安全底线，也意味着**生产节点必须规划 Linux `6.2+` 内核节点池**（例如 Ubuntu 24.04、RHEL 9.4+ / ELRepo 6.x、Talos / Bottlerocket 新版或 Anolis 23）。
+
+### 踩坑发现 2：内核够新但 CRI 是 `cri-dockerd` 同样会被拒
+
+在 Cluster B（`Linux 6.19.13`）上，通过 `syscall 444`（`landlock_create_ruleset`）确认内核直接支持到 **`Landlock ABI v7`**；然而该集群底层 CRI 使用的是 `docker://29.4.0`（`cri-dockerd`），并不支持 Kubernetes 1.31+ 引入的 `SupplementalGroupsPolicy=Strict`。沙箱 Pod 创建后直接被 kubelet 拒绝：
+
+```text
+SupplementalGroupsPolicyNotSupported: SupplementalGroupsPolicy=Strict is not supported in this node
+```
+
+只有在 **Cluster C** 上同时满足 **Linux `6.19.13`（`Landlock ABI v7`）+ `containerd://2.1.4`** 两项前置条件后，双 Pod 沙箱才完整进入 `Ready`（`DependenciesReady`）状态，随后 4 组安全实验全部一次通过。
+
+### 生产前节点自检命令
+
+在决定为 OpenShell 划定节点池（NodePool + Taint/Label）之前，建议先在目标节点执行两行只读检查：
+
+```bash
+# 1) Check kernel version (>= 6.2) and Landlock LSM enabled
+uname -r && grep -i landlock /boot/config-$(uname -r) 2>/dev/null || cat /sys/kernel/security/lsm
+
+# 2) Check CRI runtime version (containerd >= 2.0 or CRI-O >= 1.31)
+kubectl get nodes -o custom-columns=NAME:.metadata.name,KERNEL:.status.nodeInfo.kernelVersion,RUNTIME:.status.nodeInfo.containerRuntimeVersion
+```
+
+---
+
+## 四、四组端到端安全与治理实测
+
+为了避免公网波动干扰验证结果，我们在 Cluster C 的 `openshell-lab` 命名空间内部署了两个确定性的 HTTP Echo 测试目标服务：
+
+- `echo-approved.openshell-lab.svc.cluster.local:8080`：模拟经安全审批放行的内部 API / 模型网关，回显请求方法、路径与全部 HTTP Header。
+- `echo-exfil.openshell-lab.svc.cluster.local:8080`：模拟未授权的外部或横向数据外泄接收端。
+
+4 组实测的完整结果总览如下：
+
+![OpenShell 三集群节点门槛与 4 组端到端安全实测矩阵](../../assets/rag-agent/openshell-kubernetes/fig-02-openshell-security-matrix-and-labs.png)
+
+### Lab 1 · 双 Pod 零特权结构与 `Landlock ABI v7` 文件系统隔离
+
+首先使用初始 `deny-all` 策略创建常驻沙箱 `lab-agent`（注意：如果要保持沙箱常驻以执行后续 `openshell sandbox exec` 与在线策略热更新，创建时**不要**在末尾附带一次性退出命令，否则沙箱会随进程结束进入 `Completed` 状态）：
+
+```yaml
+# policy-v1-deny-all.yaml
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /app
+    - /etc
+    - /var/log
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: "1000"
+  run_as_group: "1000"
+network_policies: {}
+```
+
+创建并等待就绪：
+
+```bash
+openshell sandbox create --name lab-agent --policy policy-v1-deny-all.yaml
+```
+
+实测 **`lab-agent` 在 `7.32s` 内达到 `Ready`（`DependenciesReady`）**。检查集群中生成的两个 Pod 安全上下文后确认：
+
+- 沙箱 Pod 进程身份为 `uid=10001 gid=10001`，`privileged` 为 `false`，`allowPrivilegeEscalation: false`，`capabilities.drop: [ALL]`，`seccompProfile.type: RuntimeDefault`，`supplementalGroupsPolicy: Strict`。
+- 配套 `os-supervisor` Pod 独立运行且 `readOnlyRootFilesystem: true`，通过 TLS `:5500` 与沙箱通信。
+
+随后在沙箱内执行 7 项文件系统边界探测：
+
+```bash
+openshell sandbox exec lab-agent -- sh -c '
+  id
+  echo ok > /sandbox/ok.txt && echo "WRITE_/sandbox=OK"
+  echo ok > /tmp/ok.txt && echo "WRITE_/tmp=OK"
+  (touch /etc/pwned 2>&1 || true)
+  (touch /usr/local/pwned 2>&1 || true)
+  (touch /var/tmp/pwned 2>&1 || true)
+  (ls /root 2>&1 || true)
+  (cat /etc/shadow 2>&1 || true)
+'
+```
+
+实测结果如下：
+
+| 探测路径 | 预期策略 | 实测结果 |
+| --- | --- | --- |
+| `/sandbox/ok.txt` | 允许写入（工作区） | **OK** |
+| `/tmp/ok.txt` | 允许写入（临时目录） | **OK** |
+| `/etc/pwned` | 只读禁止写入 | **BLOCKED (`Permission denied`)** |
+| `/usr/local/pwned` | 只读禁止写入 | **BLOCKED (`Permission denied`)** |
+| `/var/tmp/pwned`（常规容器为 `1777` 全局可写） | 未授权路径，Landlock 拦写 | **BLOCKED (`Permission denied`)** |
+| `/root` | 禁止读取 | **BLOCKED (`Permission denied`)** |
+| `/etc/shadow` | 禁止读取 | **BLOCKED (`Permission denied`)** |
+
+最直观的差异体现在 **`/var/tmp`**：在标准无特权 Linux 容器里，`/var/tmp` 默认权限位是 `drwxrwxrwt`（`1777`），任意非 root UID 都可以直接写入并留下持久化垃圾或脚本；而在 OpenShell 的 Landlock ABI v7 规则下，只要 `/var/tmp` 不在 `read_write` 清单中，内核直接返回 `Permission denied`，不给任何越权落盘空间。
+
+---
+
+### Lab 2 · Deny-by-Default 出网 + 零重启热更新 + 进程级 L7 REST 策略
+
+#### 第一阶段：默认全拒（`network_policies: {}`）
+
+在未配置任何网络白名单时，分别测试访问集群内 `echo-approved:8080`、未授权 `echo-exfil:8080` 与公网 `https://example.com`：
+
+- `echo-approved:8080` → **`HTTP 000` 阻断，耗时 `7 ms`**
+- `echo-exfil:8080` → **`HTTP 000` 阻断，耗时 `5 ms`**
+- `https://example.com` → **`HTTP 000` 阻断，耗时 `4 ms`**
+
+#### 第二阶段：零重启热更新进程级 L7 只读策略
+
+现在不重启 `lab-agent`，通过 `openshell policy set` 在线推送 Policy v2：仅允许 `/usr/bin/curl` 访问 `echo-approved.openshell-lab.svc.cluster.local:8080`，且强制 L7 REST 协议为 `read-only`（只放行读方法，拦截 `POST`/`PUT`/`DELETE`）：
+
+```yaml
+# policy-v2-l7-binary.yaml
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /app
+    - /etc
+    - /var/log
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: "1000"
+  run_as_group: "1000"
+network_policies:
+  approved_api_readonly:
+    name: approved_api_readonly
+    endpoints:
+      - host: echo-approved.openshell-lab.svc.cluster.local
+        port: 8080
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+```
+
+执行热更新并等待生效：
+
+```bash
+openshell policy set lab-agent --policy policy-v2-l7-binary.yaml --wait
+```
+
+实测热更新端到端完成耗时 **`11.96s`**，期间 `lab-agent` Pod 的 `RESTARTS` 保持为 `0`，工作区文件 `/sandbox/ok.txt` 完整保留。随后执行 5 项精细化出网测试：
+
+| 测试动作 | 使用进程 | 目标与方法 | 实测结果 |
+| --- | --- | --- | --- |
+| 合法只读查询 | `/usr/bin/curl` | `GET echo-approved:8080/v1/models` | **`HTTP 200 OK`** |
+| 越权写方法 | `/usr/bin/curl` | `POST echo-approved:8080/v1/models` | **`HTTP 403` (`policy_denied`)** |
+| 未授权二进制（同一目标 + 同一 `GET`） | `/usr/bin/wget` | `GET echo-approved:8080/v1/models` | **BLOCKED (`Permission denied` via `198.18.0.5:8080`)** |
+| 未授权脚本引擎（同一目标 + 同一 `GET`） | `/usr/bin/python3` | `urllib.request.urlopen(...)` | **BLOCKED (`PermissionError: [Errno 13] Permission denied`)** |
+| 合法二进制访问未授权目标 | `/usr/bin/curl` | `GET echo-exfil:8080/steal` | **BLOCKED (`HTTP 000`, `2 ms`)** |
+
+其中 `/usr/bin/curl` 发起 `POST` 时，代理直接返回结构化 JSON 拒绝体，清晰标出命中的策略名、L7 层级、协议、方法与进程路径：
+
+```json
+{
+  "error": "policy_denied",
+  "policy": "approved_api_readonly",
+  "layer": "l7",
+  "protocol": "rest",
+  "method": "POST",
+  "binary": "/usr/bin/curl"
+}
+```
+
+而当沙箱内尝试换用 `/usr/bin/wget` 或 `/usr/bin/python3` 去请求完全相同的 `GET echo-approved:8080/v1/models` 时，连接在到达虚拟代理地址 `198.18.0.5:8080` 的 socket 层即被 `Permission denied` 拦截。这意味着**即使 Agent 被诱导在沙箱里临时写一段 Python 脚本尝试偷发请求，只要策略只授权了特定受控客户端二进制，脚本也完全无法借道放行域名**。
+
+---
+
+### Lab 3 · 零密钥凭据注入（Provider Profile + AES-256-GCM Provider）
+
+> **实测注意（`v0.1.13` 关键细节）**：全新部署的 Kubernetes OpenShell Gateway 中**不会预置** `openai` 或 `custom` Provider Profile；直接运行 `openshell provider create --type openai` 会报错 `provider profile 'openai' not found`。正确流程是先编写并校验 Profile YAML，通过 `openshell profile import -f` 导入网关，再创建加密 Provider。
+
+第一步，定义并导入 `echo-api` Provider Profile（声明凭据字段、暴露给沙箱的占位环境变量名、以及 `os-supervisor` 注入到上游 HTTP 请求头时的 `Authorization: Bearer` 方式）：
+
+```yaml
+# echo-api-profile.yaml
+id: echo-api
+name: Echo API Provider
+credentials:
+  - name: api_token
+    env_vars:
+      - DEMO_API_KEY
+    auth_style: bearer
+    header_name: Authorization
+```
+
+```bash
+openshell profile lint -f echo-api-profile.yaml
+openshell profile import -f echo-api-profile.yaml
+```
+
+第二步，创建加密 Provider（真实密钥在 Gateway 侧以 AES-256-GCM KEK 加密落盘，绝不以明文挂进沙箱 Pod）：
+
+```bash
+openshell provider create \
+  --name demo-secret-provider \
+  --type echo-api \
+  --credential DEMO_API_KEY=sk-openshell-real-secret-9999
+```
+
+第三步，将 `demo-secret-provider` 绑定到新沙箱 `lab-cred`（策略允许 `/usr/bin/curl` 对 `echo-approved:8080` 发起 `POST /v1/chat/completions`）：
+
+```bash
+openshell sandbox create \
+  --name lab-cred \
+  --provider demo-secret-provider \
+  --policy policy-v3-cred-inject.yaml
+```
+
+实测 **`lab-cred` 在 `11.57s` 内达到 `Ready`**。进入沙箱执行三项验证：
+
+1. **检查沙箱内环境变量**：
+   ```bash
+   openshell sandbox exec lab-cred -- sh -c 'echo "DEMO_API_KEY=${DEMO_API_KEY}"'
+   ```
+   输出为：
+   ```text
+   DEMO_API_KEY=openshell:resolve:env:v9491834582443505366_DEMO_API_KEY
+   ```
+   沙箱内全程只看得到一个不可逆的占位令牌，完全不存在 `sk-openshell-real-secret-9999` 字符串。
+
+2. **携带占位符调用经审批端点 `echo-approved:8080/v1/chat/completions`**：
+   ```bash
+   openshell sandbox exec lab-cred -- \
+     /usr/bin/curl -sS -X POST \
+       -H "Authorization: Bearer ${DEMO_API_KEY}" \
+       -H "Content-Type: application/json" \
+       -d '{"model":"demo","messages":[{"role":"user","content":"ping"}]}' \
+       http://echo-approved.openshell-lab.svc.cluster.local:8080/v1/chat/completions
+   ```
+   返回 **`HTTP 200 OK`**，并且 `echo-approved` 回显收到的真实上游请求头为：
+   ```json
+   {
+     "authorization": "Bearer sk-openshell-real-secret-9999"
+   }
+   ```
+   说明 `os-supervisor` 在可信边界上完成了占位符校验与透明替换，Agent 业务代码无需任何 SDK 改造即可像使用普通环境变量一样调用模型或内部 API。
+
+3. **模拟提示词注入外泄**：尝试把 `${DEMO_API_KEY}` 发往未授权端点 `echo-exfil:8080/exfiltrate`：
+   - 请求在 **`8 ms` 内被硬阻断（`HTTP 000`）**；退一步讲，即便把环境变量内容打印到 stdout，外泄出去的也只是无意义的 `openshell:resolve:env:...` 占位符。
+
+---
+
+### Lab 4 · 静态策略防篡改、版本历史、OCSF `1.8.0` 审计与资源开销
+
+#### 4.1 静态基线在线防降级
+
+尝试对运行中的 `lab-agent` 提交一个删除了 `/etc` 只读保护的新策略：
+
+```bash
+openshell policy set lab-agent --policy policy-bad-remove-etc.yaml --wait
+```
+
+Gateway 直接拒绝此次变更，返回：
+
+```text
+filesystem read_only path '/etc' cannot be removed on a live sandbox
+```
+
+执行 `openshell policy list lab-agent` 可完整追溯策略版本演进：`VERSION 2`（哈希 `42dd0bee5637`，状态 `Loaded`）与 `VERSION 1`（哈希 `40f4085c93f7`，状态 `Superseded`）。
+
+#### 4.2 OCSF `1.8.0` 安全审计事件
+
+开启 `ocsfLog.enabled=true` 后，Gateway 会按 Open Cybersecurity Schema Framework（OCSF `1.8.0`）格式持续输出每一次沙箱创建、策略更新、失败拒绝与凭据操作的审计事件。本次实验全程捕获 **`10` 条 OCSF 审计记录**，包括刚才被拦下的静态策略篡改尝试（`OCSF API:UPDATE [LOW]`，明确带有 `reason:rejected:invalid_argument`），可直接接入企业 SIEM / 日志平台。
+
+#### 4.3 真实内存占用与生命周期延迟
+
+通过读取容器实时 RSS 与端到端计时，我们整理出 OpenShell `v0.1.13` 的资源基线与延迟表现：
+
+![OpenShell v0.1.13 实时内存占用与生命周期延迟实测](../../assets/rag-agent/openshell-kubernetes/fig-03-openshell-rss-and-latency.png)
+
+- **控制面常驻内存**：`agent-sandbox-controller`（原生 `amd64`）占 **`62.4 MiB`**；`openshell-gateway` 空闲占 **`94.7 MiB`**，承载 `2` 个常驻沙箱与 `1` 个加密 Provider 时上升至 **`132.0 MiB`**。
+- **单沙箱隔离开销**：默认每沙箱独占 `1` 个 `os-supervisor` Pod（**`34–49 MiB` RSS**）+ 沙箱内的 `openshell-sandbox` 轻量 shim（**`10–11 MiB` RSS**），合计 **`~45–60 MiB`**，远低于完整 MicroVM 的常驻内存开销，但比无代理纯容器略重。
+- **高密度集群优化建议**：如果单集群同时运行数百个并发沙箱，默认 1:1 的 `os-supervisor` Pod 数量和内存会线性增长。OpenShell Helm Chart 原生支持切换为 **`supervisor_topology = "gateway"`**（共享高可用 Supervisor 池，单实例最多托管 `128` 个沙箱）或 **`supervisor_topology = "node"`**（按节点 DaemonSet 部署），可显著摊薄每沙箱的 Pod 数与代理内存。
+
+---
+
+## 五、与既有 Kubernetes Agent Sandbox 方案的定位对比
+
+结合我们在本站已完成实战的其他沙箱体系（[Agent Sandbox 选型与分析](agent-sandbox-selection.md)、[OpenSandbox Kubernetes 实战](opensandbox-kubernetes-practice.md)、[CubeSandbox Kubernetes 部署实战](cubesandbox-kubernetes-practice.md)、[Microsandbox Kubernetes 实战](microsandbox-kubernetes-practice.md)），OpenShell 的生态定位非常清晰：
+
+| 方案 | 核心隔离边界 | 节点前置要求 | 零密钥透明注入 | 进程级 L7 策略热更新 | 最适合的企业场景 |
+| --- | --- | --- | --- | --- | --- |
+| **NVIDIA OpenShell (`v0.1.13`)** | 双 Pod 零特权 + Linux Landlock LSM + 独立 `os-supervisor` 代理 | Linux `>= 6.2`（Landlock ABI `v3+`）+ `containerd >= 2.0` / `CRI-O >= 1.31` | **原生支持**（占位符 + 代理替换） | **原生支持**（零重启、二进制 + REST 动词） | 强调**零特权部署、防密钥外泄、强出网合规与 OCSF 审计**的生产 Agent 执行 |
+| **OpenSandbox (`1.1.1`)** | 标准容器 / 可选 Kata/Firecracker + `execd` | 标准 Kubernetes（容器模式无特殊内核门槛） | 需上层自建网关 | 依赖标准 NetworkPolicy | 通用多语言代码执行、快速对接 SDK 与 Developer Console |
+| **CubeSandbox** | 容器 / 桌面 / 进程快照 + Adapter 治理 | 标准 Kubernetes（快照需对应运行时配置） | 通过 Adapter/Gateway 扩展 | 依赖集群网络策略 | 面向长会话协作、noVNC 桌面接管、进程内存快照与 DSH/OpenClaw 集成 |
+| **Microsandbox / Kata + Firecracker** | 独立 Guest Kernel（KVM 硬件虚拟化） | 宿主机支持 KVM / 嵌套虚拟化 | 需外部代理配合 | 需外部 L7 代理配合 | 不可信多租户代码、需要防止 Linux 内核漏洞逃逸的强隔离场景 |
+
+一句话总结选型边界：**OpenShell 并不是用来替代 KVM/Firecracker 的硬件虚拟化边界**（沙箱仍与宿主机共享 Linux 内核）；它的核心优势是在**不开启 `privileged`、不依赖裸金属 KVM** 的普通 Linux `6.2+` 云节点上，把**文件系统边界、进程级 L7 出网控制、零密钥凭据注入与 OCSF 审计**打包成一套开箱即用的 Kubernetes 原生安全基座。
+
+---
+
+## 六、上线检查清单与实践建议
+
+1. **独立规划 `Linux 6.2+` + `containerd 2.0+` 节点池**：为 OpenShell 沙箱节点打上独立标签与污点，避免调度到仍在运行 `Linux 5.10`/`5.15` 或旧版 CRI 的存量节点导致 `Landlock ABI v3` 或 `SupplementalGroupsPolicyNotSupported` 报错。
+2. **用 `openshell profile import` 管理内部服务目录**：把公司内部模型网关、代码托管 API、知识库检索接口抽象为标准化的 Provider Profile，统一禁止向沙箱直接下发裸 API Key。
+3. **坚持“默认全拒 + 按需最小放行”策略模板**：基线策略固定 `network_policies: {}`，仅在具体任务阶段通过 `openshell policy set` 精准放开对应二进制路径与 `read-only` REST 规则，任务完成后立即回收。
+4. **并发超百级时切换共享 Supervisor 拓扑**：实验和中小规模使用默认每沙箱独立 `os-supervisor` Pod（隔离最彻底）；大规模高并发场景评估 `supervisor_topology = "gateway"` 或 `"node"`，同时开启 `ocsfLog.enabled=true` 对接集中审计日志。

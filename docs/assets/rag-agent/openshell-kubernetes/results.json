@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-17",
+  "versions": {
+    "openshell_cli": "0.1.13",
+    "openshell_helm_chart": "quay.io/ai-openshell/charts/openshell:0.1.13",
+    "agent_sandbox_controller": "v1.0.14",
+    "agent_sandbox_crd": "sandboxes.agents.x-k8s.io",
+    "ocsf_schema": "1.8.0"
+  },
+  "node_prerequisite_matrix": [
+    {
+      "environment": "Cluster A (K8s v1.38.0 GA, Anolis OS 8.8)",
+      "kernel": "5.10.134",
+      "cri_runtime": "containerd://2.4.2",
+      "supplemental_groups_strict": "PASS",
+      "landlock_abi_v3_plus": "FAIL (no CONFIG_SECURITY_LANDLOCK; best_effort still blocked)",
+      "control_plane_ready": true,
+      "sandbox_boot_ready": false
+    },
+    {
+      "environment": "Cluster B (K8s v1.33.9, OrbStack K8s)",
+      "kernel": "6.19.13",
+      "cri_runtime": "docker://29.4.0 (cri-dockerd)",
+      "supplemental_groups_strict": "FAIL (SupplementalGroupsPolicyNotSupported)",
+      "landlock_abi_v3_plus": "PASS (Landlock ABI v7)",
+      "control_plane_ready": true,
+      "sandbox_boot_ready": false
+    },
+    {
+      "environment": "Cluster C (K8s v1.34.1, k3s)",
+      "kernel": "6.19.13",
+      "cri_runtime": "containerd://2.1.4",
+      "supplemental_groups_strict": "PASS",
+      "landlock_abi_v3_plus": "PASS (Landlock ABI v7)",
+      "control_plane_ready": true,
+      "sandbox_boot_ready": true
+    }
+  ],
+  "lifecycle_latencies_sec": {
+    "sandbox_create_deny_all": 7.32,
+    "sandbox_create_with_provider": 11.57,
+    "policy_hot_reload_wait": 11.96
+  },
+  "security_labs": {
+    "lab1_landlock_fs": {
+      "sandbox_uid_gid": "10001:10001",
+      "write_sandbox": "OK",
+      "write_tmp": "OK",
+      "write_etc": "BLOCKED (Permission denied)",
+      "write_usr_local": "BLOCKED (Permission denied)",
+      "write_var_tmp": "BLOCKED (Permission denied)",
+      "read_root": "BLOCKED (Permission denied)",
+      "read_etc_shadow": "BLOCKED (Permission denied)"
+    },
+    "lab2_egress_l7_binary": {
+      "deny_all_approved_ms": 7,
+      "deny_all_exfil_ms": 5,
+      "deny_all_external_ms": 4,
+      "hot_reload_ms": 11960.7,
+      "curl_get_approved": "HTTP 200 OK",
+      "curl_post_approved": "HTTP 403 policy_denied (layer=l7, protocol=rest)",
+      "wget_get_approved": "BLOCKED (Permission denied via 198.18.0.5:8080)",
+      "python3_get_approved": "BLOCKED (Errno 13 Permission denied)",
+      "curl_get_exfil": "BLOCKED (2 ms, HTTP 000)"
+    },
+    "lab3_credential_injection": {
+      "sandbox_env_value": "openshell:resolve:env:v9491834582443505366_DEMO_API_KEY",
+      "secret_leaked_in_sandbox_env": false,
+      "approved_endpoint_received_real_header": true,
+      "approved_http_status": 200,
+      "exfil_endpoint_blocked": true,
+      "exfil_block_ms": 8
+    },
+    "lab4_immutability_and_audit": {
+      "live_fs_downgrade_rejected": true,
+      "rejection_message": "filesystem read_only path '/etc' cannot be removed on a live sandbox",
+      "policy_versions_tracked": 2,
+      "ocsf_events_logged": 10
+    }
+  },
+  "rss_memory_mib": {
+    "agent_sandbox_controller_native": 62.4,
+    "openshell_gateway_idle": 94.7,
+    "openshell_gateway_active_2_sandboxes": 132.0,
+    "os_supervisor_per_sandbox_min": 34.0,
+    "os_supervisor_per_sandbox_max": 49.0,
+    "openshell_sandbox_shim_per_sandbox": 11.0
+  }
+}

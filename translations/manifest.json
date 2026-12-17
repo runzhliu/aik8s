@@ -1838,6 +1838,12 @@
       "english_sha256": "be3b018c58034f956ded1c17077859dca0a33c23102216fee7e92d859a5483ce",
       "reviewed_at": "2026-12-17T02:09:25.431891+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/rag-agent/openshell-kubernetes-practice.md": {
+      "source_sha256": "b4a4e2d19fec67faae3305a3f24009195abbaa910bcb90631c3db982f1186470",
+      "english_sha256": "17e0976f81dcfc84b728535142ff09908120700628044fc2b1cd68132784ba02",
+      "reviewed_at": "2026-12-17T03:18:29.853409+00:00",
+      "review": "reviewed against source"
     }
   }
 }
