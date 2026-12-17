@@ -553,12 +553,153 @@ def build_fig03(data: dict, lang: str) -> str:
     return wrap_page(kicker, title, subtitle, "", body_html, footer_left, extra_css)
 
 
+def build_fig04(data: dict, lang: str) -> str:
+    labs = data["v138_ga_feature_labs"]
+    la = labs["lab_a_dra_device_taints"]
+    lb = labs["lab_b_dra_consumable_capacity"]
+    lc = labs["lab_c_stopsignal_emptydir"]
+    ld = labs["lab_d_statefulset_hpa"]
+    is_zh = (lang == "zh")
+
+    kicker = "KUBERNETES v1.38.0 GA · 新增特性全链路实测" if is_zh else "KUBERNETES v1.38.0 GA · NEW FEATURE HANDS-ON LABS"
+    title = (
+        "v1.38.0 新增 GA / 默认 Beta 特性 4 组实测：DRA 污点与容量切分、自定义停机信号与 StatefulSet 重建"
+        if is_zh else
+        "4 New v1.38.0 GA & Default-On Beta Labs: DRA Taints & Capacity, StopSignals, EmptyDir & StatefulSet Recreate"
+    )
+    subtitle = (
+        "升级后在同一套 v1.38.0 集群实测验证，全部 DRA 调度/驱逐响应均 < 250 ms，并捕获 2 项真实 API/CLI 边界细节"
+        if is_zh else
+        "Measured live on the upgraded v1.38.0 cluster: all DRA scheduling/eviction actions finished in < 250 ms, uncovering 2 real API/CLI nuances"
+    )
+    legend = f"""
+    <div class="legend-row">
+      <div class="legend-item"><span class="dot" style="background:#4285F4"></span><span>{'DRA 调度分配 / 放行' if is_zh else 'DRA Scheduling / Allocation'}</span></div>
+      <div class="legend-item"><span class="dot" style="background:#EA6A5B"></span><span>{'DRA 污点拦截 / 自动驱逐' if is_zh else 'DRA Taint Block / Auto-Evict'}</span></div>
+      <div class="legend-item"><span class="dot" style="background:#7B61FF"></span><span>{'DRA 步进取整装满 (80/80 Gi)' if is_zh else 'DRA Step Quantization (80/80 Gi)'}</span></div>
+      <div class="legend-item"><span class="dot" style="background:#137333"></span><span>{'满载卡 adminAccess 零扣减 (#144073)' if is_zh else 'Saturated adminAccess Zero-Accounting (#144073)'}</span></div>
+    </div>
+    """
+
+    dra_rows = [
+        ("Lab A · NoSchedule 污点拦截无容忍 Pod" if is_zh else "Lab A · NoSchedule Taint Blocks Untolerated Pod", la["noschedule_block_ms"], "#EA6A5B", f"{la['noschedule_block_ms']:.1f} ms"),
+        ("Lab A · 匹配 Toleration 放行调度" if is_zh else "Lab A · Matching Toleration Scheduled", la["toleration_schedule_ms"], "#4285F4", f"{la['toleration_schedule_ms']:.1f} ms"),
+        ("Lab A · NoExecute 污点自动驱逐运行 Pod" if is_zh else "Lab A · NoExecute Rule Auto-Evicts Pod", la["noexecute_eviction_ms"], "#EA6A5B", f"{la['noexecute_eviction_ms']:.1f} ms"),
+        ("Lab B · 单卡同设备 30Gi + 30Gi 共享分配" if is_zh else "Lab B · Shared 30Gi + 30Gi on Same Device", lb["slice2_30gi_ms"], "#4285F4", f"{lb['slice1_30gi_ms']:.1f} / {lb['slice2_30gi_ms']:.1f} ms"),
+        ("Lab B · 15Gi 按 step=10Gi 取整 20Gi (满载)" if is_zh else "Lab B · 15Gi Rounded via step=10Gi → 20Gi (Full)", lb["step15_quantized_to_20gi_ms"], "#7B61FF", f"{lb['step15_quantized_to_20gi_ms']:.1f} ms"),
+        ("Lab B · 满载卡 adminAccess=true 零扣减" if is_zh else "Lab B · adminAccess=true on 80/80Gi Full GPU", lb["admin_access_schedule_ms"], "#137333", f"{lb['admin_access_schedule_ms']:.1f} ms"),
+    ]
+    max_ms = 310.0
+    left_rows = []
+    for lbl, val, color, txt in dra_rows:
+        pct = val / max_ms * 100.0
+        left_rows.append(f"""
+        <div class="d-row">
+          <div class="d-lbl">{lbl}</div>
+          <div class="d-track">
+            <div class="d-fill" style="width:{pct:.1f}%; background:{color};"></div>
+            <span class="d-val" style="left:calc({pct:.1f}% + 8px);">{txt}</span>
+          </div>
+        </div>
+        """)
+
+    right_cards = [
+        (
+            "Lab C1 · EmptyDirVolumeMode",
+            "Beta 默认开" if is_zh else "Beta Default-On",
+            "pill-green",
+            "单 Pod 实测 /mnt/sticky → 1777 drwxrwxrwt、/mnt/restricted → 750 drwxr-x---，无需 initContainer chmod。"
+            if is_zh else
+            "Single Pod verified /mnt/sticky → 1777 drwxrwxrwt and /mnt/restricted → 750 drwxr-x--- natively without initContainer chmod."
+        ),
+        (
+            "Lab C2 · ContainerStopSignals",
+            f"{lc['graceful_delete_ms']:,.1f} ms",
+            "pill-blue",
+            "lifecycle.stopSignal: SIGUSR1 精准投递优雅退出；实测须显式声明 spec.os.name: linux，否则 API 拒绝。"
+            if is_zh else
+            "lifecycle.stopSignal: SIGUSR1 delivered cleanly (exit 0); requires explicit spec.os.name: linux or API validation rejects it."
+        ),
+        (
+            "Lab D1 · StatefulSet Recreate",
+            f"{ld['recreate_total_ms']:,.1f} ms",
+            "pill-iris",
+            "2 副本 v1 → v2 全程 0 新旧混版重叠；实测 kubectl rollout status 仍仅支持 RollingUpdate，CI 需轮询 status 字段。"
+            if is_zh else
+            "2-replica v1 → v2 upgrade had 0 mixed-revision overlap; kubectl rollout status still rejects Recreate — poll status fields in CI."
+        ),
+        (
+            "Lab D2 · HPA observedGeneration",
+            f"GA · {ld['hpa_gen_sync_ms']:.1f} ms",
+            "pill-green",
+            "maxReplicas 4 → 6 变更后 status.observedGeneration 在 396.9 ms 内从 1 同步至 2，终结 HPA 规格同步盲区。"
+            if is_zh else
+            "Patching maxReplicas 4 → 6 updated status.observedGeneration 1 → 2 in 396.9 ms, closing HPA spec-reconciliation ambiguity."
+        ),
+    ]
+    rcards_html = "".join(f"""
+    <div class="w-card">
+      <div class="w-head"><span class="w-title">{t}</span><span class="{cls}">{b}</span></div>
+      <div class="w-desc">{d}</div>
+    </div>
+    """ for t, b, cls, d in right_cards)
+
+    extra_css = """
+    .d-list { display: flex; flex-direction: column; gap: 13px; margin-top: 6px; flex: 1; justify-content: center; }
+    .d-row { display: flex; flex-direction: column; gap: 4px; }
+    .d-lbl { font-size: 11.8px; font-weight: 500; color: #3C4043; }
+    .d-track { position: relative; height: 20px; background: #ECEFF1; border-radius: 6px; overflow: visible; }
+    .d-fill { height: 100%; border-radius: 6px; }
+    .d-val { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11.5px; font-weight: 600; color: #202124; white-space: nowrap; }
+    .d-note { font-size: 10.5px; color: #5F6368; margin-top: 6px; }
+    .w-list { display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .w-card { background: #FFFFFF; border: 1px solid #E8EAED; border-radius: 9px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .w-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .w-title { font-size: 12.5px; font-weight: 600; color: #202124; }
+    .w-desc { font-size: 11.5px; color: #3C4043; line-height: 1.42; }
+    .gate-strip { margin-top: 8px; padding: 7px 10px; background: #E8F0FE; border-radius: 8px; font-size: 11px; color: #1967D2; font-weight: 500; }
+    """
+
+    gate_strip_txt = (
+        "同步核验 12/12 项 1.38 默认 Beta/GA 门控 = 1（ConsistentGetFromCache · OpenAPIV2LazyBuild · CRIListStreaming 等）"
+        if is_zh else
+        "Also verified 12/12 default-on 1.38 Beta/GA gates = 1 (ConsistentGetFromCache · OpenAPIV2LazyBuild · CRIListStreaming, etc.)"
+    )
+
+    body_html = f"""
+    <div class="panel" style="flex:1.05;">
+      <div class="panel-head">
+        <div class="panel-title">{'DRA v1 GA 调度、切分与驱逐延迟（统一 0–310 ms）' if is_zh else 'DRA v1 GA Scheduling, Slicing & Eviction (0–310 ms Linear)'}</div>
+        <span class="pill-blue">resource.k8s.io/v1</span>
+      </div>
+      <div class="d-list">{''.join(left_rows)}</div>
+      <div class="d-note">{'注：Lab B 另测 30Gi 超卖（60+30 > 80Gi）于 89.6 ms 精准拦截；adminAccess 调度后 consumedCapacity 为 null。' if is_zh else 'Note: Lab B 30Gi overflow (60+30 > 80Gi) was blocked in 89.6 ms; adminAccess scheduled with consumedCapacity=null.'}</div>
+    </div>
+    <div class="panel" style="flex:0.95;">
+      <div class="panel-head">
+        <div class="panel-title">{'容器、卷与控制器新特性实测（Lab C + Lab D）' if is_zh else 'Container, Volume & Controller Labs (Lab C + Lab D)'}</div>
+        <span class="pill-green">{'4 项实测通过' if is_zh else '4/4 Verified'}</span>
+      </div>
+      <div class="w-list">{rcards_html}</div>
+      <div class="gate-strip">{gate_strip_txt}</div>
+    </div>
+    """
+
+    footer_left = (
+        "实测环境：已升级至 v1.38.0 正式版的同一 3 节点集群（独立临时命名空间实测，测完即清，零影响存量业务）"
+        if is_zh else
+        "Environment: Upgraded v1.38.0 GA 3-node cluster (isolated temporary namespaces cleaned immediately after run)"
+    )
+    return wrap_page(kicker, title, subtitle, legend, body_html, footer_left, extra_css)
+
+
 def main() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     builders = [
         ("fig-01-upgrade-timeline-and-probes.png", build_fig01),
         ("fig-02-workload-continuity-and-ga-checks.png", build_fig02),
         ("fig-03-k8s138-ga-architecture-and-pitfalls.png", build_fig03),
+        ("fig-04-v138-ga-new-features-labs.png", build_fig04),
     ]
     for fname, fn in builders:
         for lang, out_dir in [("zh", CN_DIR), ("en", EN_DIR)]:

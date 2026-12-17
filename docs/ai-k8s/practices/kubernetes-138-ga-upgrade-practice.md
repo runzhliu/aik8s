@@ -209,7 +209,102 @@ worker-2          Ready    worker          27d   v1.38.0   Anolis OS 8.8   conta
 
 ---
 
-## 六、本次现场踩出的 4 条 `v1.38.0` GA 升级工程发现
+## 六、升级后 `v1.38.0` 新增特性 4 组深度实战记录
+
+除了前文验证的基础冒烟项以及我们在 [`v1.38.0-rc.0` 实战](kubernetes-138-rc0-hands-on.md) 中已经跑过的 `PodLevelResources` / `DRAPartitionableDevices` / `DRADeviceBindingConditions`，本次升级到 `v1.38.0` GA 后，我们在同一套集群的独立临时命名空间中补充实测了 **4 组全新毕业或默认开启的 `v1.38.0` 特性**（测完即清，零影响存量业务）：
+
+![v1.38.0 新增 GA 与默认 Beta 特性 4 组实战总览：DRA 污点与容量切分、自定义停机信号与 StatefulSet 重建](../../assets/practices/kubernetes-138-ga-upgrade/fig-04-v138-ga-new-features-labs.png)
+
+### 6.1 Lab A：DRA 设备污点与 `NoExecute` 自动驱逐闭环（[`KEP-5055`](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/5055-dra-device-taints) `resource.k8s.io/v1` GA）
+
+在 `v1.38.0` 中，`DRADeviceTaints` 与 `DRADeviceTaintRules` 正式毕业至 `resource.k8s.io/v1`（无需任何特性开关）。相比传统给整台 GPU 节点打 Node Taint 导致好卡被连坐隔离，`DeviceTaintRule` 允许按单张故障设备精准实施 `NoSchedule` 隔离与 `NoExecute` 自动驱逐。
+
+我们在 `worker-1` 上发布了一张包含 `gpu-healthy` 与 `gpu-degraded` 两张设备的 `ResourceSlice`，并用如下 `DeviceTaintRule` 隔离 `gpu-degraded`：
+
+```yaml
+apiVersion: resource.k8s.io/v1
+kind: DeviceTaintRule
+metadata:
+  name: taint-degraded-nosched
+spec:
+  deviceSelector:
+    driver: taint-lab.aik8s.dev
+    device: gpu-degraded
+  taint:
+    key: hardware.aik8s.dev/xid-error
+    value: "xid-79"
+    effect: NoSchedule
+```
+
+实测完整闭环结果如下：
+- **无容忍拦截（`NoSchedule`）**：申请 `gpu-degraded` 且未配 `tolerations` 的 Pod 在 **`89.9 ms`** 内被精准拦截为 `Unschedulable`（`cannot allocate all claims`）。
+- **带容忍放行**：在 `ResourceClaim` 的 `spec.devices.requests[].exactly.tolerations` 中声明匹配 `hardware.aik8s.dev/xid-error=xid-79:NoSchedule` 后，诊断 Pod 在 **`84.6 ms`** 内成功调度至 `gpu-degraded`。
+- **运行时硬件故障自动驱逐（`NoExecute`）**：先将业务 Pod 正常调度到 `gpu-healthy`（`135.2 ms`），随后动态下发 `effect: NoExecute` 的 `DeviceTaintRule`（`hardware.aik8s.dev/nvlink-down=fatal`）；内置 `devicetaint-eviction-controller` 在 **`235.1 ms`** 内直接为该 Pod 写入 `deletionTimestamp` 触发优雅驱逐，同时规则状态回写可观测条件：
+
+```text
+status.conditions[0]:
+  type: EvictionInProgress
+  status: "True"
+  reason: PodsPendingEviction
+  message: "1 pod needs to be evicted in 1 namespace."
+```
+
+### 6.2 Lab B：DRA 可消费容量切分、步进取整与满载卡 `adminAccess` 零扣减（GA + [`#144073`](https://github.com/kubernetes/kubernetes/pull/144073)）
+
+`v1.38.0` 同步将 `DRAConsumableCapacity` 与 `DRAFractionalCapacityRange`（[#143309](https://github.com/kubernetes/kubernetes/pull/143309)）推向 GA，并在 [#144073](https://github.com/kubernetes/kubernetes/pull/144073) 中修正了管理员诊断访问的容量记账语义——**`adminAccess: true` 请求不再扣减或占用设备剩余容量**。
+
+我们发布了一张开启多消费者共享（`allowMultipleAllocations: true`）的单卡设备 `gpu-shared-0`，声明总显存 `80Gi` 与步进策略 `validRange: {min: 10Gi, max: 80Gi, step: 10Gi}`：
+
+```yaml
+devices:
+  - name: gpu-shared-0
+    allowMultipleAllocations: true
+    capacity:
+      memory:
+        value: 80Gi
+        requestPolicy:
+          default: 10Gi
+          validRange:
+            min: 10Gi
+            max: 80Gi
+            step: 10Gi
+```
+
+按顺序向同一张 `gpu-shared-0` 注入 5 个 `ResourceClaim` 的真实结果：
+1. **分片 1（`30Gi`）**：**`86.8 ms`** 分配成功（`consumedCapacity.memory = 30Gi`，独立 `shareID`）。
+2. **分片 2（`30Gi`）**：**`87.3 ms`** 同卡并发分配成功（累计 `60Gi / 80Gi`，不同 `shareID`）。
+3. **超卖分片 3（`30Gi`，`60 + 30 = 90Gi > 80Gi`）**：**`89.6 ms`** 精准拦截为 `Unschedulable`，杜绝超卖。
+4. **非步进分片 4（请求 `15Gi`）**：调度器按 `step: 10Gi` 在 **`66.1 ms`** 内自动向上取整为 **`20Gi`**（`consumedCapacity.memory = 20Gi`），将 `gpu-shared-0` 严丝合缝装满至 **`80Gi / 80Gi`（`100%`）**。
+5. **满载态 `adminAccess: true` 诊断（[#144073](https://github.com/kubernetes/kubernetes/pull/144073)）**：在设备已达 `80Gi / 80Gi` 满载的状态下，提交带 `adminAccess: true` 且 `capacity.requests.memory: 10Gi` 的诊断 Claim（需命名空间标注 `resource.kubernetes.io/admin-access=true`），调度器在 **`145.7 ms`** 内立即放行至 `gpu-shared-0`，且返回 `consumedCapacity: null`——意味着运维诊断工具（如 DCGM / 性能分析器）可直接介入满载 GPU 而不会因容量不足被卡住。
+
+### 6.3 Lab C：`ContainerStopSignals`（[#143690](https://github.com/kubernetes/kubernetes/pull/143690)）与 `EmptyDirVolumeMode`（[#143503](https://github.com/kubernetes/kubernetes/pull/143503)）
+
+两项极实用的节点/容器特性在 `v1.38.0` 正式晋升 Beta 并默认开启，无需任何集群级配置改动即可直接使用：
+
+- **`EmptyDirVolumeMode` 原生卷权限**：在同一 Pod 中挂载 `mode: 01777`（带 Sticky Bit）、`mode: 0750` 与默认 `emptyDir`，容器内实测 `stat -c "%n %a %A"` 精确输出：
+  ```text
+  /mnt/sticky 1777 drwxrwxrwt
+  /mnt/restricted 750 drwxr-x---
+  /mnt/default 777 drwxrwxrwx
+  ```
+  彻底告别过去为了改临时盘权限不得不塞一个 root `initContainer` 跑 `chmod` 的脏套路。
+- **`ContainerStopSignals` 自定义优雅停机信号（现场踩出一个必填前置条件）**：
+  - 直接只写 `lifecycle.stopSignal: SIGUSR1` 提交 Pod 时，API Server 会立刻拒绝：
+    ```text
+    spec.containers[0].lifecycle.stopSignal: Forbidden: may not be set for containers with empty `spec.os.name`
+    ```
+  - 显式补充 `spec.os.name: linux` 后重新提交，执行 `kubectl delete pod` 实测容器精准捕获 **`CAUGHT_SIGNAL=SIGUSR1`**（而非默认 `SIGTERM`），并在 **`1,578.9 ms`** 内完成 `exit 0` 优雅退出——对 Nginx（`SIGQUIT`）、推理服务与自定义 Python Worker 的零丢请求退服非常友好。
+
+### 6.4 Lab D：`StatefulSet` `Recreate` 更新策略、HPA `observedGeneration` GA 与 12 项默认优化门控
+
+- **`StatefulSet` `updateStrategy.type: Recreate`（Beta 默认开启）**：此前 `StatefulSet` 只支持 `RollingUpdate` 或 `OnDelete`，严禁新旧版本混跑的分布式训练/状态集群只能手工停服。我们在 `v1.38.0` 上实测 2 副本 `StatefulSet`（`podManagementPolicy: Parallel`、`updateStrategy.type: Recreate`）从 `v1` 升级至 `v2`：全程耗时 **`5,175.5 ms`**，每 `150 ms` 轮询确认 **`mixed_revision_overlap = false`**（零新旧版本并存）。
+  - **现场 CLI 坑点**：执行 `kubectl v1.38.0 rollout status statefulset/sts-recreate` 时仍会报错 `error: rollout status is only available for RollingUpdate strategy type`；CI/CD 流水线若采用 `Recreate` 策略，应改为轮询 `status.currentRevision == status.updateRevision && status.readyReplicas == spec.replicas`。
+- **`HPA status.observedGeneration`（`HPAGeneration` GA，[#142386](https://github.com/kubernetes/kubernetes/pull/142386)）**：创建 `autoscaling/v2` HPA 后 `status.observedGeneration` 稳定对齐 `1`；将 `spec.maxReplicas` 由 `4` 改为 `6` 后，仅 **`396.9 ms`** 即同步推进至 `2`，外部发布系统终于能可靠判断 HPA 控制器是否已消化最新规格。
+- **控制面与运行时默认 Beta/GA 优化门控全量核验**：同步检查 `/metrics` 确认 `v1.38.0` 新增或晋升的 **12 项默认开启优化门控全部为 `1`**，包括 `ConsistentGetFromCache`（从 watch cache 读现态减 etcd 读压）、`WatchFromStorageWithoutPrevKV`、`OpenAPIV2LazyBuild`（按需构建 `/openapi/v2` 降内存）、`SchedulerPreQueueingHints`、`CRIListStreaming`、`WatchCacheStallResume`、`AllocatorPoolBufferCap`、`InPlacePodVerticalScalingSchedulerPreemption`、`StatefulSetRecreateStrategy`、`ContainerStopSignals`、`EmptyDirVolumeMode` 与 `HPAGeneration`。
+
+---
+
+## 七、本次现场踩出的 4 条 `v1.38.0` GA 升级工程发现
 
 ![升级 Kubernetes v1.38.0 正式版：4 条真实集群验证的工程发现与防坑守则](../../assets/practices/kubernetes-138-ga-upgrade/fig-03-k8s138-ga-architecture-and-pitfalls.png)
 

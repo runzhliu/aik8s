@@ -209,7 +209,102 @@ In a temporary namespace `k8s138-ga-verify`, we ran five end-to-end checks on th
 
 ---
 
-## 6. Four Real Engineering Findings Caught Live During `v1.38.0` GA Upgrade
+## 6. Four Hands-On Feature Labs Run Live on the Upgraded `v1.38.0` Cluster
+
+Beyond the post-upgrade smoke checks above and the `PodLevelResources` / `DRAPartitionableDevices` / `DRADeviceBindingConditions` labs already covered in our [`v1.38.0-rc.0` hands-on guide](kubernetes-138-rc0-hands-on.md), we executed **4 brand-new live `v1.38.0` labs** on the upgraded `v1.38.0` GA cluster (in isolated temporary namespaces cleaned immediately after each run):
+
+![4 New v1.38.0 GA and Default-On Beta Labs: DRA Taints & Capacity, StopSignals, EmptyDir, and StatefulSet Recreate](../../assets/practices/kubernetes-138-ga-upgrade/fig-04-v138-ga-new-features-labs.png)
+
+### 6.1 Lab A: DRA Device Taints & `NoExecute` Auto-Eviction ([`KEP-5055`](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/5055-dra-device-taints) `resource.k8s.io/v1` GA)
+
+In `v1.38.0`, `DRADeviceTaints` and `DRADeviceTaintRules` graduated to `resource.k8s.io/v1` with zero feature flags needed. Unlike node-level taints that quarantine an entire multi-GPU host when one accelerator degrades, `DeviceTaintRule` isolates (`NoSchedule`) and evicts (`NoExecute`) workloads at individual-device granularity.
+
+We published a `ResourceSlice` on `worker-1` advertising `gpu-healthy` and `gpu-degraded`, then applied a `DeviceTaintRule` targeting `gpu-degraded`:
+
+```yaml
+apiVersion: resource.k8s.io/v1
+kind: DeviceTaintRule
+metadata:
+  name: taint-degraded-nosched
+spec:
+  deviceSelector:
+    driver: taint-lab.aik8s.dev
+    device: gpu-degraded
+  taint:
+    key: hardware.aik8s.dev/xid-error
+    value: "xid-79"
+    effect: NoSchedule
+```
+
+Measured end-to-end results:
+- **Untolerated Pod blocked (`NoSchedule`)**: A Pod requesting `gpu-degraded` without `tolerations` was blocked as `Unschedulable` (`cannot allocate all claims`) in **`89.9 ms`**.
+- **Matching toleration admitted**: Adding a matching `hardware.aik8s.dev/xid-error=xid-79:NoSchedule` entry under `spec.devices.requests[].exactly.tolerations` in the `ResourceClaim` scheduled cleanly onto `gpu-degraded` in **`84.6 ms`**.
+- **Automatic runtime eviction (`NoExecute`)**: After scheduling a workload onto `gpu-healthy` (`135.2 ms`), applying an `effect: NoExecute` `DeviceTaintRule` (`hardware.aik8s.dev/nvlink-down=fatal`) triggered the built-in `devicetaint-eviction-controller` to set `deletionTimestamp` in **`235.1 ms`** and surface observable status directly on the rule:
+
+```text
+status.conditions[0]:
+  type: EvictionInProgress
+  status: "True"
+  reason: PodsPendingEviction
+  message: "1 pod needs to be evicted in 1 namespace."
+```
+
+### 6.2 Lab B: DRA Consumable Capacity, Step Quantization & Saturated `adminAccess` Zero-Accounting (GA + [`#144073`](https://github.com/kubernetes/kubernetes/pull/144073))
+
+`v1.38.0` also graduated `DRAConsumableCapacity` and `DRAFractionalCapacityRange` ([#143309](https://github.com/kubernetes/kubernetes/pull/143309)) to GA, and [#144073](https://github.com/kubernetes/kubernetes/pull/144073) updated admin-access accounting so **`adminAccess: true` requests no longer consume or reserve device capacity**.
+
+We published a single multi-consumer device `gpu-shared-0` (`allowMultipleAllocations: true`) with `80Gi` memory and `validRange: {min: 10Gi, max: 80Gi, step: 10Gi}`:
+
+```yaml
+devices:
+  - name: gpu-shared-0
+    allowMultipleAllocations: true
+    capacity:
+      memory:
+        value: 80Gi
+        requestPolicy:
+          default: 10Gi
+          validRange:
+            min: 10Gi
+            max: 80Gi
+            step: 10Gi
+```
+
+Submitting five sequential `ResourceClaim` workloads against the exact same `gpu-shared-0` proved every edge case:
+1. **Slice #1 (`30Gi`)**: Allocated in **`86.8 ms`** (`consumedCapacity.memory = 30Gi`, unique `shareID`).
+2. **Slice #2 (`30Gi`)**: Co-allocated on the same device in **`87.3 ms`** (`60Gi / 80Gi` used, distinct `shareID`).
+3. **Overflow Slice #3 (`30Gi`, `60 + 30 = 90Gi > 80Gi`)**: Rejected as `Unschedulable` in **`89.6 ms`**, preventing oversubscription.
+4. **Non-step Slice #4 (`15Gi` requested)**: Quantized automatically along `step: 10Gi` to **`20Gi`** (`consumedCapacity.memory = 20Gi`) in **`66.1 ms`**, bin-packing `gpu-shared-0` to **`80Gi / 80Gi` (`100%`)**.
+5. **Saturated `adminAccess: true` diagnostic ([#144073](https://github.com/kubernetes/kubernetes/pull/144073))**: With `gpu-shared-0` already at `80Gi / 80Gi` full utilization, submitting an `adminAccess: true` diagnostic claim with `capacity.requests.memory: 10Gi` (in a namespace labeled `resource.kubernetes.io/admin-access=true`) scheduled in **`145.7 ms`** with `consumedCapacity: null` — allowing DCGM/profilers to inspect fully packed GPUs without capacity starvation.
+
+### 6.3 Lab C: `ContainerStopSignals` ([#143690](https://github.com/kubernetes/kubernetes/pull/143690)) & `EmptyDirVolumeMode` ([#143503](https://github.com/kubernetes/kubernetes/pull/143503))
+
+Both quality-of-life container/volume features graduated to default-on Beta in `v1.38.0`:
+
+- **Native `EmptyDirVolumeMode`**: Mounting `mode: 01777` (sticky bit), `mode: 0750`, and default `emptyDir` in one Pod produced exact POSIX modes from `stat -c "%n %a %A"` inside the container:
+  ```text
+  /mnt/sticky 1777 drwxrwxrwt
+  /mnt/restricted 750 drwxr-x---
+  /mnt/default 777 drwxrwxrwx
+  ```
+  This eliminates the longstanding hack of running a root `initContainer` solely to `chmod` scratch directories.
+- **`ContainerStopSignals` custom graceful signal (live prerequisite caught)**:
+  - Submitting a Pod with `lifecycle.stopSignal: SIGUSR1` alone is rejected by API validation:
+    ```text
+    spec.containers[0].lifecycle.stopSignal: Forbidden: may not be set for containers with empty `spec.os.name`
+    ```
+  - Adding `spec.os.name: linux` allowed creation, and `kubectl delete pod` delivered **`CAUGHT_SIGNAL=SIGUSR1`** instead of `SIGTERM`, completing a clean `exit 0` shutdown in **`1,578.9 ms`** — ideal for Nginx (`SIGQUIT`), inference servers, and custom Python workers.
+
+### 6.4 Lab D: `StatefulSet` `Recreate` Strategy, HPA `observedGeneration` GA & 12 Default-On Optimizations
+
+- **`StatefulSet` `updateStrategy.type: Recreate` (default-on Beta)**: Previously `StatefulSet` only offered `RollingUpdate` or `OnDelete`, forcing manual scale-to-zero for distributed workloads that forbid mixed revisions. Upgrading a 2-replica `StatefulSet` (`podManagementPolicy: Parallel`, `updateStrategy.type: Recreate`) from `v1` to `v2` on `v1.38.0` finished in **`5,175.5 ms`**, with `150 ms` polling confirming **`mixed_revision_overlap = false`** (zero overlap between old and new revisions).
+  - **Live CLI gotcha**: `kubectl v1.38.0 rollout status statefulset/sts-recreate` still fails with `error: rollout status is only available for RollingUpdate strategy type`; CI/CD pipelines using `Recreate` must poll `status.currentRevision == status.updateRevision && status.readyReplicas == spec.replicas`.
+- **`HPA status.observedGeneration` (`HPAGeneration` GA, [#142386](https://github.com/kubernetes/kubernetes/pull/142386))**: Creating an `autoscaling/v2` HPA converged `status.observedGeneration` to `1`; patching `spec.maxReplicas` from `4` to `6` advanced it to `2` in **`396.9 ms`**, giving deployment controllers a reliable reconciliation watermark.
+- **12 default-on `v1.38.0` control-plane & runtime optimization gates verified in `/metrics`**: All 12 checked gates read **`1`** out of the box — `ConsistentGetFromCache`, `WatchFromStorageWithoutPrevKV`, `OpenAPIV2LazyBuild` (builds `/openapi/v2` on demand), `SchedulerPreQueueingHints`, `CRIListStreaming`, `WatchCacheStallResume`, `AllocatorPoolBufferCap`, `InPlacePodVerticalScalingSchedulerPreemption`, `StatefulSetRecreateStrategy`, `ContainerStopSignals`, `EmptyDirVolumeMode`, and `HPAGeneration`.
+
+---
+
+## 7. Four Real Engineering Findings Caught Live During `v1.38.0` GA Upgrade
 
 ![Upgrading to Kubernetes v1.38.0 GA: 4 Live-Verified Engineering Findings and Guardrails](../../assets/practices/kubernetes-138-ga-upgrade/fig-03-k8s138-ga-architecture-and-pitfalls.png)
 

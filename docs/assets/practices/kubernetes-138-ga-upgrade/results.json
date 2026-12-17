@@ -926,5 +926,74 @@
     "kuberc_v1_ok": true,
     "cluster_dns_ok": true,
     "cm_kubelet_config_has_cgroup_driver_after_apply": true
+  },
+  "v138_ga_feature_labs": {
+    "lab_a_dra_device_taints": {
+      "api_version": "resource.k8s.io/v1",
+      "noschedule_blocked_ok": true,
+      "noschedule_block_ms": 89.9,
+      "toleration_scheduled_ok": true,
+      "toleration_schedule_ms": 84.6,
+      "healthy_schedule_ms": 135.2,
+      "noexecute_evicted_ok": true,
+      "noexecute_eviction_ms": 235.1,
+      "eviction_condition": "type=EvictionInProgress, reason=PodsPendingEviction"
+    },
+    "lab_b_dra_consumable_capacity": {
+      "device_capacity": "80Gi (min=10Gi, max=80Gi, step=10Gi, allowMultipleAllocations=true)",
+      "slice1_30gi_ms": 86.8,
+      "slice2_30gi_ms": 87.3,
+      "same_device_different_share_ids": true,
+      "overflow_30gi_blocked_ok": true,
+      "overflow_block_ms": 89.6,
+      "step15_quantized_to_20gi_ms": 66.1,
+      "step15_actual_consumed": {
+        "memory": "20Gi"
+      },
+      "admin_access_on_full_gpu_ok": true,
+      "admin_access_schedule_ms": 145.7,
+      "admin_access_consumed": null
+    },
+    "lab_c_stopsignal_emptydir": {
+      "requires_spec_os_name": true,
+      "missing_os_error": "spec.containers[0].lifecycle.stopSignal: Forbidden: may not be set for containers with empty `spec.os.name`",
+      "spec_stop_signal": "SIGUSR1",
+      "caught_sigusr1_ok": true,
+      "graceful_delete_ms": 1578.9,
+      "emptydir_stat": [
+        "/mnt/sticky 1777 drwxrwxrwt",
+        "/mnt/restricted 750 drwxr-x---",
+        "/mnt/default 777 drwxrwxrwx"
+      ],
+      "emptydir_sticky_1777_ok": true,
+      "emptydir_restricted_750_ok": true
+    },
+    "lab_d_statefulset_hpa": {
+      "sts_update_strategy": "Recreate",
+      "rollout_status_rejects_recreate": true,
+      "rollout_status_error": "error: rollout status is only available for RollingUpdate strategy type",
+      "rev_v1": "sts-recreate-6955665874",
+      "rev_v2": "sts-recreate-77586c86d7",
+      "recreate_total_ms": 5175.5,
+      "mixed_revision_overlap_seen": false,
+      "saw_zero_pods_phase": false,
+      "hpa_gen1_observed": 1,
+      "hpa_gen2_observed": 2,
+      "hpa_gen_sync_ms": 396.9
+    },
+    "v138_default_on_beta_and_ga_gates_verified": [
+      "AllocatorPoolBufferCap",
+      "CRIListStreaming",
+      "ConsistentGetFromCache",
+      "ContainerStopSignals",
+      "EmptyDirVolumeMode",
+      "HPAGeneration",
+      "InPlacePodVerticalScalingSchedulerPreemption",
+      "OpenAPIV2LazyBuild",
+      "SchedulerPreQueueingHints",
+      "StatefulSetRecreateStrategy",
+      "WatchCacheStallResume",
+      "WatchFromStorageWithoutPrevKV"
+    ]
   }
 }
