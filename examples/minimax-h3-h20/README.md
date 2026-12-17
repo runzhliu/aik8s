@@ -50,7 +50,7 @@ ComfyUI 的 pruned INT4/INT8 单文件当作完整基线。首轮不下载 Turbo
 汇总器对所有历史样本统一重算视频 RTF，避免 AAC 封装尾部带来的小幅偏差。
 
 部署清单生成时填写 `--engine`、`--image`（必须固定 Digest）、`--node`、`--nvme-path`、
-`--output-host-path`，默认命名空间为 `aik8s-ms`，可选 `--ingress-host`。
+`--output-host-path`，默认命名空间为 `llm-serving`，可选 `--ingress-host`。
 容器 `/outputs` 使用独立持久化 hostPath，并作为工作目录；SGLang 显式保存到
 `/outputs/server`。客户端也应把下载产物和检测 JSON 写入 `/outputs/client`。
 生成器按分区设置内存：FL2VA request/limit 为 192/384 GiB，Ref2VA 为 768/768 GiB；仍需核对目标节点容量与实际加载峰值。

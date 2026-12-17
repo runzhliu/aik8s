@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-storage-rdma-probe-165
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-storage-rdma-probe
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -19,7 +19,7 @@ spec:
       restartPolicy: Never
       hostNetwork: true
       nodeSelector:
-        kubernetes.io/hostname: 10.91.0.165
+        kubernetes.io/hostname: "<H20_NODE_3>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -31,7 +31,7 @@ spec:
           effect: NoExecute
       containers:
         - name: probe
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true
@@ -82,7 +82,7 @@ spec:
       volumes:
         - name: model-cache
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: infiniband
           hostPath:
@@ -93,7 +93,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-storage-rdma-probe-242
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-storage-rdma-probe
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -110,7 +110,7 @@ spec:
       restartPolicy: Never
       hostNetwork: true
       nodeSelector:
-        kubernetes.io/hostname: 10.91.4.242
+        kubernetes.io/hostname: "<H20_NODE_A>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -122,7 +122,7 @@ spec:
           effect: NoExecute
       containers:
         - name: probe
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true
@@ -184,7 +184,7 @@ spec:
       volumes:
         - name: model-cache
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: infiniband
           hostPath:
@@ -195,7 +195,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-storage-rdma-probe-289
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-storage-rdma-probe
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -212,7 +212,7 @@ spec:
       restartPolicy: Never
       hostNetwork: true
       nodeSelector:
-        kubernetes.io/hostname: 10.91.2.89
+        kubernetes.io/hostname: "<H20_NODE_B>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -224,7 +224,7 @@ spec:
           effect: NoExecute
       containers:
         - name: probe
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true
@@ -275,7 +275,7 @@ spec:
       volumes:
         - name: model-cache
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: infiniband
           hostPath:

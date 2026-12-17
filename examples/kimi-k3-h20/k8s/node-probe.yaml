@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-node-probe-106
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/part-of: kimi-k3-h20
 spec:
@@ -16,7 +16,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.0.106
+        kubernetes.io/hostname: "<H20_NODE_1>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -28,7 +28,7 @@ spec:
           effect: NoExecute
       containers:
         - name: probe
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: Always
           command: ["bash", "-lc"]
           args:
@@ -67,7 +67,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-node-probe-128
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/part-of: kimi-k3-h20
 spec:
@@ -81,7 +81,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.0.128
+        kubernetes.io/hostname: "<H20_NODE_2>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -93,7 +93,7 @@ spec:
           effect: NoExecute
       containers:
         - name: probe
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: Always
           command: ["bash", "-lc"]
           args:

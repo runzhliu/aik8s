@@ -74,7 +74,7 @@ r3 通过 Python `.pth` 启动钩子替换 `Device.nvlink_throughput()`，默认
 
 ```bash
 skopeo inspect --raw 'docker://<staging-registry>/nvitop-exporter:v1.7.1-nvml13.580.126-r2'
-gmanctl image sync '<project>/nvitop-exporter:v1.7.1-nvml13.580.126-r2' --wait
+<registry-sync-cli> image sync '<project>/nvitop-exporter:v1.7.1-nvml13.580.126-r2' --wait
 ```
 
 同步成功不等于 H20 稳定性验证通过。必须完成灰度观察后才能替换正式 DaemonSet。
@@ -83,7 +83,7 @@ gmanctl image sync '<project>/nvitop-exporter:v1.7.1-nvml13.580.126-r2' --wait
 
 第一次全量 rollout 使用的候选镜像仍然崩溃：207 个 Pod 中，几分钟内至少 24 个 H20/HCC 节点出现退出码 139，RTX Ada 节点无重启。但这次测试不能作为 1.7.1 的反证。容器中 `pip show` 虽显示 1.7.1，运行时实际导入的是 `/nvitop/nvitop/` 下的 1.5.0 源码，形成“1.5.0 API + 1.7.1 exporter + 13.580.126 NVML Python 绑定”的混合栈。
 
-在单个 H20 节点启用 core dump 后，旧候选镜像约 33 秒复现 `double free or corruption (!prev)`。Python/GDB 栈定位到 1.5.0 的 `nvitop.api.device.query_nvlink_throughput_counters()`，调用链来自 exporter 的设备指标采集。正式 DaemonSet 没有挂载 core pattern 指向的 `/apps/logs`，因此此前即使内核生成 core，也无法在容器文件系统中保留。
+在单个 H20 节点启用 core dump 后，旧候选镜像约 33 秒复现 `double free or corruption (!prev)`。Python/GDB 栈定位到 1.5.0 的 `nvitop.api.device.query_nvlink_throughput_counters()`，调用链来自 exporter 的设备指标采集。正式 DaemonSet 没有挂载 core pattern 指向的 `/var/log/core-dumps`，因此此前即使内核生成 core，也无法在容器文件系统中保留。
 
 `r2` 镜像通过 `WORKDIR /` 消除旧源码遮蔽。单 H20 canary 加载 site-packages 中的 nvitop 1.7.1，连续 60 次 `/metrics` 请求成功，超过 5 分钟仍无重启；但全量 207 个实例更新后，H20-3e 节点再次出现 `double free or corruption (!prev)`。运行时确认故障 Pod 的确加载 1.7.1，不再是旧源码遮蔽。正式 r2 在短时观察中累计达到 111 次重启，35 个 Pod 的最后退出码为 139，说明单节点短时 canary 不能覆盖该故障的随机性和节点差异。
 

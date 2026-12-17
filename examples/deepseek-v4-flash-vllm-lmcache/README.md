@@ -103,9 +103,9 @@ Kubernetes Memory Limit
 先替换 `preflight-pod.yaml` 中的镜像，然后执行：
 
 ```bash
-gmanctl apply -f preflight-pod.yaml
-gmanctl logs -f pod/deepseek-v4-flash-vllm-lmcache-preflight
-gmanctl delete pod deepseek-v4-flash-vllm-lmcache-preflight
+kubectl apply -f preflight-pod.yaml
+kubectl logs -f pod/deepseek-v4-flash-vllm-lmcache-preflight
+kubectl delete pod deepseek-v4-flash-vllm-lmcache-preflight
 ```
 
 预期最后出现：
@@ -126,22 +126,22 @@ DeepSeek V4 / LMCache image preflight: PASS
 ```bash
 kubectl kustomize overlays/baseline >/tmp/dsv4-lmcache-baseline.yaml
 kubectl kustomize overlays/lmcache >/tmp/dsv4-lmcache-enabled.yaml
-gmanctl apply --dry-run=server -f /tmp/dsv4-lmcache-baseline.yaml
-gmanctl apply --dry-run=server -f /tmp/dsv4-lmcache-enabled.yaml
+kubectl apply --dry-run=server -f /tmp/dsv4-lmcache-baseline.yaml
+kubectl apply --dry-run=server -f /tmp/dsv4-lmcache-enabled.yaml
 ```
 
 运行 A0：
 
 ```bash
-gmanctl apply -k overlays/baseline
-gmanctl rollout status deployment/deepseek-v4-flash-vllm-lmcache-ab --timeout=30m
+kubectl apply -k overlays/baseline
+kubectl rollout status deployment/deepseek-v4-flash-vllm-lmcache-ab --timeout=30m
 ```
 
 A0 完成后直接切换 A1。Deployment 使用 `Recreate`，不会同时运行两个 8-GPU Pod：
 
 ```bash
-gmanctl apply -k overlays/lmcache
-gmanctl rollout status deployment/deepseek-v4-flash-vllm-lmcache-ab --timeout=30m
+kubectl apply -k overlays/lmcache
+kubectl rollout status deployment/deepseek-v4-flash-vllm-lmcache-ab --timeout=30m
 ```
 
 切换前后都要保存 Pod UID、节点、镜像 ID、启动参数和编译缓存状态。如果严格比较冷启动时间，应为两轮使用独立但等价的编译缓存目录；如果只比较稳态 Prefix 复用，可以共享已经预热的编译缓存。

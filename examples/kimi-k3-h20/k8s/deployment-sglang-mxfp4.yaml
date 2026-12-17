@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: kimi-k3-sglang-head
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -24,7 +24,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: kimi-k3-sglang
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -41,7 +41,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: kimi-k3-sglang-head
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -68,7 +68,7 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       nodeSelector:
-        kubernetes.io/hostname: 10.91.4.242
+        kubernetes.io/hostname: "<H20_NODE_A>"
       terminationGracePeriodSeconds: 300
       tolerations:
         - key: quarantine-room
@@ -81,7 +81,7 @@ spec:
           effect: NoExecute
       initContainers:
         - name: verify-nvme-model-cache
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -98,7 +98,7 @@ spec:
               readOnly: true
       containers:
         - name: sglang
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -114,7 +114,7 @@ spec:
                 --ep-size 16 \
                 --nnodes 2 \
                 --node-rank 0 \
-                --dist-init-addr kimi-k3-sglang-head.aik8s-ms.svc.cluster.local:29500 \
+                --dist-init-addr kimi-k3-sglang-head.llm-serving.svc.cluster.local:29500 \
                 --context-length 32768 \
                 --max-running-requests 16 \
                 --moe-runner-backend marlin \
@@ -205,7 +205,7 @@ spec:
       volumes:
         - name: model-cache-nvme
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: dshm
           emptyDir:
@@ -223,7 +223,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: kimi-k3-sglang-worker
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -246,7 +246,7 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       nodeSelector:
-        kubernetes.io/hostname: 10.91.2.89
+        kubernetes.io/hostname: "<H20_NODE_B>"
       terminationGracePeriodSeconds: 300
       tolerations:
         - key: quarantine-room
@@ -259,7 +259,7 @@ spec:
           effect: NoExecute
       initContainers:
         - name: verify-nvme-model-cache
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -276,7 +276,7 @@ spec:
               readOnly: true
       containers:
         - name: sglang
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -292,7 +292,7 @@ spec:
                 --ep-size 16 \
                 --nnodes 2 \
                 --node-rank 1 \
-                --dist-init-addr kimi-k3-sglang-head.aik8s-ms.svc.cluster.local:29500 \
+                --dist-init-addr kimi-k3-sglang-head.llm-serving.svc.cluster.local:29500 \
                 --context-length 32768 \
                 --max-running-requests 16 \
                 --moe-runner-backend marlin \
@@ -348,7 +348,7 @@ spec:
               command:
                 - bash
                 - -lc
-                - curl -fsS http://kimi-k3-sglang-head.aik8s-ms.svc.cluster.local:30000/v1/models >/dev/null
+                - curl -fsS http://kimi-k3-sglang-head.llm-serving.svc.cluster.local:30000/v1/models >/dev/null
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 900
@@ -357,7 +357,7 @@ spec:
               command:
                 - bash
                 - -lc
-                - curl -fsS http://kimi-k3-sglang-head.aik8s-ms.svc.cluster.local:30000/v1/models >/dev/null
+                - curl -fsS http://kimi-k3-sglang-head.llm-serving.svc.cluster.local:30000/v1/models >/dev/null
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 6
@@ -387,7 +387,7 @@ spec:
       volumes:
         - name: model-cache-nvme
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: dshm
           emptyDir:

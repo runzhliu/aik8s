@@ -8,10 +8,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "articles/wechat/assets/koordinator-webhook-cert-race"
 TMP = ROOT / ".local/koordinator-webhook-cert-race/wechat"
-CHROME = Path(
-    "/Users/oscar01.liu/Library/Caches/ms-playwright/"
-    "chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/"
-    "chrome-headless-shell"
+CHROME = (
+    Path.home()
+    / "Library/Caches/ms-playwright/"
+    / "chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/"
+    / "chrome-headless-shell"
 )
 
 

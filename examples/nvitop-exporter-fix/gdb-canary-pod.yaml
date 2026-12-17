@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: aik8s-ms
+  name: gpu-diagnostics
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: nvitop-exporter-gdb-canary
-  namespace: aik8s-ms
+  namespace: gpu-diagnostics
   labels:
     app.kubernetes.io/name: nvitop-exporter-gdb-canary
 spec:
@@ -31,7 +31,7 @@ spec:
             -ex 'set print thread-events off' \
             -ex 'run' \
             -ex 'thread apply all bt full' \
-            -ex 'generate-core-file /apps/logs/core.nvitop-exporter' \
+            -ex 'generate-core-file /var/log/core-dumps/core.nvitop-exporter' \
             --args /venv/bin/python -m nvitop_exporter \
               --bind-address 127.0.0.1 \
               --port 15050 \
@@ -57,7 +57,7 @@ spec:
           memory: 2Gi
       volumeMounts:
         - name: cores
-          mountPath: /apps/logs
+          mountPath: /var/log/core-dumps
   volumes:
     - name: cores
       emptyDir:

@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-sglang-runtime-preflight-165
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang-runtime-preflight
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -20,7 +20,7 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       nodeSelector:
-        kubernetes.io/hostname: 10.91.0.165
+        kubernetes.io/hostname: "<H20_NODE_3>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -32,7 +32,7 @@ spec:
           effect: NoExecute
       containers:
         - name: preflight
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true
@@ -109,7 +109,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-sglang-runtime-preflight-289
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang-runtime-preflight
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -127,7 +127,7 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       nodeSelector:
-        kubernetes.io/hostname: 10.91.2.89
+        kubernetes.io/hostname: "<H20_NODE_B>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -139,7 +139,7 @@ spec:
           effect: NoExecute
       containers:
         - name: preflight
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-sglang:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true

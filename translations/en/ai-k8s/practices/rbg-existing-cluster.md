@@ -223,12 +223,12 @@ Final state:
 ```text
 Deployment/rbgs-controller-manager  1/1 Ready
 Image                              rolebasedgroup/rbgs-controller:v0.8.0-47cfe17
-Node                               10.189.110.112
+Node                               worker-node-b
 ```
 
 ### 5.1 Installation pitfalls actually encountered
 
-During the first installation, the CRD Upgrade Job landed on an `10.189.110.111` that had been prohibited from scheduling. The Chart by default configures this Job with full toleration for `operator: Exists`, so it could still be assigned to the abnormal node. After the image was successfully pulled, accessing `10.96.0.1:443` from inside the Pod timed out, and the CRD installation could not continue.
+During the first installation, the CRD Upgrade Job landed on `worker-node-a`, which had been cordoned to prevent scheduling. The Chart by default configures this Job with full toleration for `operator: Exists`, so it could still be assigned to the abnormal node. After the image was successfully pulled, accessing `10.96.0.1:443` from inside the Pod timed out, and the CRD installation could not continue.
 
 The fix was not to replace the image, but to point the `nodeSelector` of the Job and Controller at confirmed healthy nodes and retry. Further production recommendations:
 

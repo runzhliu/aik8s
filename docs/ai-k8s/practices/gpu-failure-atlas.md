@@ -98,7 +98,7 @@ double free or corruption (!prev)
 
 但进一步核验发现，这次 rollout 并没有真正运行 nvitop 1.7.1。原基础镜像的工作目录是 `/nvitop`，并保留了 1.5.0 源码；Python 的模块搜索顺序让它优先导入当前目录，而不是 site-packages 中的新包。仅检查 `pip show` 因此产生了误判，实际进程是“nvitop API 1.5.0 + exporter 1.7.1 + nvidia-ml-py 13.580.126”的混合栈。
 
-在单个 H20 节点挂载 `/apps/logs`、开启无限 core 后，旧候选镜像约 33 秒复现崩溃并留下约 50 MiB core。带 CPython 符号的 GDB 分析将 Python 调用栈定位到 1.5.0 的 `nvitop.api.device.query_nvlink_throughput_counters()`，上层依次为 NVLink 汇总吞吐量属性和 exporter 的设备指标采集。主线程最终在 ctypes/NVML 调用后的释放路径触发 `double free or corruption (!prev)`。该结论说明触发器位于旧 NVLink 查询路径，但还不能单独证明内存破坏发生在 Python 绑定还是驱动实现。
+在单个 H20 节点挂载 core dump 目录（如 `/var/log/core-dumps`）、开启无限 core 后，旧候选镜像约 33 秒复现崩溃并留下约 50 MiB core。带 CPython 符号的 GDB 分析将 Python 调用栈定位到 1.5.0 的 `nvitop.api.device.query_nvlink_throughput_counters()`，上层依次为 NVLink 汇总吞吐量属性和 exporter 的设备指标采集。主线程最终在 ctypes/NVML 调用后的释放路径触发 `double free or corruption (!prev)`。该结论说明触发器位于旧 NVLink 查询路径，但还不能单独证明内存破坏发生在 Python 绑定还是驱动实现。
 
 第二版镜像显式设置 `WORKDIR /`，确保运行时从 site-packages 加载 nvitop 1.7.1。本地同时校验当前目录、`nvitop.__version__` 和 `nvitop.__file__`，避免再次被 `pip show` 欺骗。单 H20 canary 识别 8 张 GPU，连续 60 次 `/metrics` 调用全部成功，运行超过 5 分钟仍无重启；但全量 207 个实例更新后，H20-3e 节点仍复现 `double free or corruption (!prev)`。故障 Pod 的运行时模块路径确认是真实 1.7.1。短时内正式实例累计达到 111 次重启，35 个 Pod 的最后退出码为 139，说明旧源码遮蔽不是唯一原因，单节点短时 canary 也不足以覆盖该故障。
 

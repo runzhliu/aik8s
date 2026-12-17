@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-vllm-bench-inspect
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-vllm-bench-inspect
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -17,7 +17,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.4.242
+        kubernetes.io/hostname: "<H20_NODE_A>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -29,7 +29,7 @@ spec:
           effect: NoExecute
       containers:
         - name: inspect
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["python3", "-c"]
           args:

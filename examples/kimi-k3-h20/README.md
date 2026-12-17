@@ -1,6 +1,6 @@
 # Kimi K3 H20 测试材料
 
-这组文件用于 Kimi K3 在 `gd5c-ai-001` 集群的零 GPU 预检、两节点 SGLang/vLLM
+这组文件用于 Kimi K3 在 `<CLUSTER_NAME>` 集群的零 GPU 预检、两节点 SGLang/vLLM
 部署验证与公平压测。2026-09-02 已在 2 台 8×141GB H20 上完成 SGLang TP16/EP16
 与 vLLM TP16 的功能、视觉、RDMA、OpenWebUI 和 11 组公平压测，两个服务均已缩容到 0。
 完整实测结果见
@@ -33,25 +33,25 @@ Ingress Manifest。节点选择、NVMe 完成标记和 `dist-init-addr` 在复�
 不能直接假设旧测试节点仍可用。
 
 实际预检、SGLang/vLLM 服务和压测客户端统一使用容器内
-`/models-nvme/Kimi-K3/v1`。服务清单必须把宿主机 `/apps/dat/model-cache` 只读挂载到
+`/models-nvme/Kimi-K3/v1`。服务清单必须把宿主机 `/data/model-cache` 只读挂载到
 `/models-nvme`，并在 Init Container 中验证 `.aik8s-complete`；不允许回退到共享文件存储。
 
 ## 0. 预热 H20-3e 本地 NVMe
 
 `k8s/prewarm-h20-mxfp4.yaml` 只匹配 24 台同时具有
-`label-group=gpu-training-H20`、`machine-type=A9-1` 和
-`node.kubernetes.io/instance-type=HCCPNV6s.96XLARGE2304-ne` 的 H20-3e 节点。
+`gpu-pool=h20-3e`、`machine-type=<GPU_MACHINE_TYPE>` 和
+`node.kubernetes.io/instance-type=<H20_3E_INSTANCE_TYPE>` 的 H20-3e 节点。
 它从只读共享文件存储 `/models/Kimi-K3/v1` 复制到宿主机 NVMe XFS
-`/apps/dat/model-cache/Kimi-K3/v1`，按 `8 + 8 + 8` 三批、间隔 60 分钟启动。
+`/data/model-cache/Kimi-K3/v1`，按 `8 + 8 + 8` 三批、间隔 60 分钟启动。
 
 复制按文件大小续跑，不计算哈希；完成后检查全部非临时文件、96 个分片和总字节数，
 再写入 `.aik8s-complete`。任务不申请 GPU，也不会把权重放到其他机型或非 NVMe 目录。
 
 ```bash
-gmanctl --cluster gd5c-ai-001 apply \
+kubectl --context <CLUSTER_NAME> apply \
   -f examples/kimi-k3-h20/k8s/prewarm-h20-mxfp4.yaml
 
-gmanctl --cluster gd5c-ai-001 -n aik8s-ms get pod \
+kubectl --context <CLUSTER_NAME> -n llm-serving get pod \
   -l app.kubernetes.io/name=kimi-k3-nvme-prewarm -o wide
 ```
 

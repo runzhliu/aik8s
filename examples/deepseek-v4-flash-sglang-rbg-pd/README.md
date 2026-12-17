@@ -108,9 +108,9 @@ MODEL_SOURCE_URI
 至少确认两台可调度节点各自空闲 8 张 GPU，并检查 CPU、内存、本地临时盘和 RDMA 标签：
 
 ```bash
-gmanctl get nodes -l label-group=gpu-training-H20-96G
-gmanctl describe node NODE_NAME
-gmanctl get pods -A -o wide
+kubectl get nodes -l label-group=gpu-training-H20-96G
+kubectl describe node NODE_NAME
+kubectl get pods -A -o wide
 ```
 
 不要只统计集群 GPU 总数。这里有 required Pod Anti-Affinity，必须存在两台分别能容纳完整 TP=8 Pod 的节点。
@@ -120,9 +120,9 @@ gmanctl get pods -A -o wide
 先把 `preflight-pod.yaml` 中的 SGLang 镜像替换为目标 digest，再执行：
 
 ```bash
-gmanctl apply -f preflight-pod.yaml
-gmanctl logs -f pod/deepseek-v4-flash-sglang-pd-preflight
-gmanctl delete pod deepseek-v4-flash-sglang-pd-preflight
+kubectl apply -f preflight-pod.yaml
+kubectl logs -f pod/deepseek-v4-flash-sglang-pd-preflight
+kubectl delete pod deepseek-v4-flash-sglang-pd-preflight
 ```
 
 只有日志出现 `SGLang/NIXL image preflight: PASS` 才继续。这个检查不加载模型，也不申请 GPU；它用于提前发现“镜像能跑普通 SGLang，但不包含 NIXL”的问题。
@@ -131,7 +131,7 @@ gmanctl delete pod deepseek-v4-flash-sglang-pd-preflight
 
 ```bash
 kubectl kustomize . > /tmp/deepseek-v4-flash-sglang-pd.rendered.yaml
-gmanctl apply --dry-run=server -f /tmp/deepseek-v4-flash-sglang-pd.rendered.yaml
+kubectl apply --dry-run=server -f /tmp/deepseek-v4-flash-sglang-pd.rendered.yaml
 ```
 
 Dry Run 重点检查 RBG CRD 版本、Role 模板字段、配额、准入策略和 Service。它不会验证镜像中的 kernel、NIXL/RDMA 数据路径或模型正确性。
@@ -141,15 +141,15 @@ Dry Run 重点检查 RBG CRD 版本、Role 模板字段、配额、准入策略�
 Secret、镜像和 namespace 都准备好后，再执行：
 
 ```bash
-gmanctl apply -f /path/outside/repository/model-source-secret.yaml
-gmanctl apply -k .
-gmanctl get rbg,roleinstance,pod,svc -l app.kubernetes.io/name=deepseek-v4-flash-sglang-pd -o wide
+kubectl apply -f /path/outside/repository/model-source-secret.yaml
+kubectl apply -k .
+kubectl get rbg,roleinstance,pod,svc -l app.kubernetes.io/name=deepseek-v4-flash-sglang-pd -o wide
 ```
 
 确认两个 Pod 位于不同节点：
 
 ```bash
-gmanctl get pods \
+kubectl get pods \
   -l app.kubernetes.io/name=deepseek-v4-flash-sglang-pd \
   -o custom-columns=NAME:.metadata.name,ROLE:.metadata.labels.role-name,NODE:.spec.nodeName,READY:.status.containerStatuses[*].ready
 ```
@@ -157,10 +157,10 @@ gmanctl get pods \
 启动过程分为三段：模型同步、SGLang 权重与 kernel 初始化、Engine Ready。首次启动应重点查看：
 
 ```bash
-gmanctl logs ROLE_POD -c verify-runtime
-gmanctl logs -f ROLE_POD -c download-model
-gmanctl logs -f ROLE_POD -c prefill
-gmanctl logs -f ROLE_POD -c decode
+kubectl logs ROLE_POD -c verify-runtime
+kubectl logs -f ROLE_POD -c download-model
+kubectl logs -f ROLE_POD -c prefill
+kubectl logs -f ROLE_POD -c decode
 ```
 
 预期日志应分别出现 Prefill/Decode disaggregation mode 和 NIXL 初始化信息，并且不应出现 NCCL、RDMA、KV transfer、CUDA Graph 或非法 token 错误。
@@ -236,22 +236,22 @@ RBG 是父控制器。**不要只删除 RoleInstance 或 Pod 来释放 GPU**：�
 暂停整个服务应删除或缩容父 RBG；当前 CRD 清单采用固定副本数，最直接的回滚是：
 
 ```bash
-gmanctl delete rbg deepseek-v4-flash-sglang-pd
+kubectl delete rbg deepseek-v4-flash-sglang-pd
 ```
 
 确认两个角色都已退出、GPU 已释放：
 
 ```bash
-gmanctl get roleinstance,pod -l app.kubernetes.io/name=deepseek-v4-flash-sglang-pd
-gmanctl describe node NODE_A
-gmanctl describe node NODE_B
+kubectl get roleinstance,pod -l app.kubernetes.io/name=deepseek-v4-flash-sglang-pd
+kubectl describe node NODE_A
+kubectl describe node NODE_B
 ```
 
 Service 和 ConfigMap 不占 GPU，可以保留用于排障；完整清理时再执行：
 
 ```bash
-gmanctl delete -k .
-gmanctl delete secret deepseek-v4-flash-model-source
+kubectl delete -k .
+kubectl delete secret deepseek-v4-flash-model-source
 ```
 
 ## 10. 已知边界

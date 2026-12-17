@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: kimi-k3-openwebui
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3
     app.kubernetes.io/part-of: kimi-k3-h20

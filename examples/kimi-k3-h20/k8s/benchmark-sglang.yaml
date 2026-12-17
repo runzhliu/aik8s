@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-sglang-benchmark
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-sglang-benchmark
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -18,7 +18,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.4.242
+        kubernetes.io/hostname: "<H20_NODE_A>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -30,7 +30,7 @@ spec:
           effect: NoExecute
       initContainers:
         - name: verify-client-and-model
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -48,7 +48,7 @@ spec:
               readOnly: true
       containers:
         - name: benchmark
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -68,7 +68,7 @@ spec:
             - name: BENCH_CLIENT
               value: vllm
             - name: BASE_URL
-              value: http://kimi-k3-sglang.aik8s-ms.svc.cluster.local:30000
+              value: http://kimi-k3-sglang.llm-serving.svc.cluster.local:30000
             - name: MODEL
               value: kimi-k3
             - name: TOKENIZER
@@ -101,7 +101,7 @@ spec:
       volumes:
         - name: model-cache
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: Directory
         - name: benchmark-assets
           configMap:

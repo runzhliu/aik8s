@@ -469,8 +469,8 @@ stores the launcher, deployment manifest generator, test material generator, sha
 ```bash
 python3 render_deployment.py \
   --engine sglang \
-  --image '<REGISTRY>/vip/llm-serving-sglang-diffusion@sha256:<DIGEST>' \
-  --namespace aik8s-ms --node '<H20_NODE>' \
+  --image '<REGISTRY>/llm/llm-serving-sglang-diffusion@sha256:<DIGEST>' \
+  --namespace llm-serving --node '<H20_NODE>' \
   --nvme-path /srv/models/MiniMax-H3/v1 \
   --output-host-path /srv/h3-results/sglang-fl2va \
   --fixtures-host-path /srv/h3-results/fixtures > deployment.json

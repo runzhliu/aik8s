@@ -7,8 +7,8 @@
 原始 JSON 保存在测试节点 NVMe：
 
 ```text
-/apps/dat/model-cache/aik8s-results/kimi-k3-20260901/sglang-tp16-ep16
-/apps/dat/model-cache/aik8s-results/kimi-k3-20260901/vllm-tp16
+/data/model-cache/aik8s-results/kimi-k3-20260901/sglang-tp16-ep16
+/data/model-cache/aik8s-results/kimi-k3-20260901/vllm-tp16
 ```
 
 ## 环境

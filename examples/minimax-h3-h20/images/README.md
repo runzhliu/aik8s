@@ -15,7 +15,7 @@ SGLang 源码固定 `71de97b264b04dcd514cf904003028aefe9775c8`；vLLM-Omni 覆�
 core-vLLM `0.26.0`。最初选择的较新 Omni 主分支提交依赖另一套 core-vLLM 内部模块路径，
 已在构建 import Gate 被拦截，未入库。
 交付镜像按下文 Manifest Digest 固定；仓库模板分别为
-`<REGISTRY>/vip/llm-serving-sglang-diffusion` 和 `<REGISTRY>/vip/llm-serving-vllm-omni`。
+`<REGISTRY>/llm/llm-serving-sglang-diffusion` 和 `<REGISTRY>/llm/llm-serving-vllm-omni`。
 
 构建：
 

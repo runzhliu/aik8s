@@ -13,7 +13,7 @@ import time
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--cluster',required=True)
-p.add_argument('--namespace',default='aik8s-ms')
+p.add_argument('--namespace',default='llm-serving')
 p.add_argument('--pod',required=True)
 p.add_argument('--remote-root',required=True)
 p.add_argument('--local-root',type=Path,required=True)
@@ -40,7 +40,7 @@ if a.watch_seconds:
             print('Transient transfer failure; retaining files and retrying in 60s.',flush=True)
         time.sleep(60)
     raise SystemExit(0)
-base=['gmanctl','--cluster',a.cluster,'-n',a.namespace]
+base=['kubectl','--context',a.cluster,'-n',a.namespace]
 script='''import hashlib,json,sys
 from pathlib import Path
 root=Path(sys.argv[1]);rows=[];completed_only=sys.argv[2]=='1'

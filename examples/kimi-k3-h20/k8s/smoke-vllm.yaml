@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-vllm-smoke
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-vllm-smoke
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -18,7 +18,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.4.242
+        kubernetes.io/hostname: "<H20_NODE_A>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -30,12 +30,12 @@ spec:
           effect: NoExecute
       containers:
         - name: smoke
-          image: vip-gd-harbor.tencentcloudcr.com/vip/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
+          image: registry.example.invalid/llm/llm-serving-vllm:kimi-k3-cu130-amd64-20260831
           imagePullPolicy: IfNotPresent
           command: ["python3", "/opt/aik8s/smoke.py"]
           env:
             - name: BASE_URL
-              value: http://kimi-k3-vllm.aik8s-ms.svc.cluster.local:8000/v1
+              value: http://kimi-k3-vllm.llm-serving.svc.cluster.local:8000/v1
             - name: MODEL
               value: kimi-k3
             - name: TIMEOUT

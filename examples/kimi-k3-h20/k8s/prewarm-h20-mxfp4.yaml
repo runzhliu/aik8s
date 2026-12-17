@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: kimi-k3-nvme-prewarm
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/name: kimi-k3-nvme-prewarm
     app.kubernetes.io/part-of: kimi-k3-h20
@@ -19,9 +19,9 @@ spec:
         app.kubernetes.io/part-of: kimi-k3-h20
     spec:
       nodeSelector:
-        label-group: gpu-training-H20
-        machine-type: A9-1
-        node.kubernetes.io/instance-type: HCCPNV6s.96XLARGE2304-ne
+        gpu-pool: h20-3e
+        machine-type: "<GPU_MACHINE_TYPE>"
+        node.kubernetes.io/instance-type: "<H20_3E_INSTANCE_TYPE>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -34,7 +34,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: prewarm
-          image: vip-gd-harbor.tencentcloudcr.com/vip/ubuntu-sshd:18.04
+          image: registry.example.invalid/llm/ubuntu-sshd:18.04
           imagePullPolicy: IfNotPresent
           command: ["bash", "-lc"]
           args:
@@ -72,9 +72,9 @@ spec:
                 # Frozen 2026-08-31 H20-3e node list: 8 + 8 + 8. The first
                 # wave includes the two nodes reserved for initial Kimi K3
                 # TP16 deployment tests.
-                10.91.0.106|10.91.0.125|10.91.0.128|10.91.0.141|10.91.0.165|10.91.0.22|10.91.0.23|10.91.0.28) batch=0 ;;
-                10.91.0.35|10.91.0.38|10.91.0.50|10.91.0.59|10.91.0.6|10.91.0.61|10.91.0.7|10.91.0.76) batch=1 ;;
-                10.91.0.88|10.91.0.98|10.91.2.177|10.91.2.247|10.91.2.89|10.91.3.218|10.91.3.54|10.91.4.242) batch=2 ;;
+                h20-node-01|h20-node-02|h20-node-03|h20-node-04|h20-node-05|h20-node-06|h20-node-07|h20-node-08) batch=0 ;;
+                h20-node-09|h20-node-10|h20-node-11|h20-node-12|h20-node-13|h20-node-14|h20-node-15|h20-node-16) batch=1 ;;
+                h20-node-17|h20-node-18|h20-node-19|h20-node-20|h20-node-21|h20-node-22|h20-node-23|h20-node-24) batch=2 ;;
                 *)
                   log "node is not in the frozen 2026-08-31 H20-3e prewarm list"
                   exit 64
@@ -241,5 +241,5 @@ spec:
             readOnly: true
         - name: host-cache
           hostPath:
-            path: /apps/dat/model-cache
+            path: /data/model-cache
             type: DirectoryOrCreate

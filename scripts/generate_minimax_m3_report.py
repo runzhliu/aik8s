@@ -190,7 +190,7 @@ vLLM 的权重加载耗时 1006.92 秒，图捕获约 12 秒，但首个真实�
     if webui_path.exists():
         webui=json.loads(webui_path.read_text())
         if all(webui[e]['cross_cluster_completion']=='PASS' for e in campaigns):
-            webui_text='两套服务均通过 gmanctl 注册到现有 OpenWebUI，并从 OpenWebUI 容器发起真实跨集群请求，验收通过。浏览器连接不可用，未取得前端操作截图；这里的验收范围是配置注册与跨集群 API 调用，不把示意图当作界面证据。'
+            webui_text='两套服务均通过 kubectl 注册到现有 OpenWebUI，并从 OpenWebUI 容器发起真实跨集群请求，验收通过。浏览器连接不可用，未取得前端操作截图；这里的验收范围是配置注册与跨集群 API 调用，不把示意图当作界面证据。'
             if webui['sglang'].get('application_proxy')=='PASS':
                 webui_text+=' SGLang 另通过 OpenWebUI 应用自身的模型发现与聊天代理接口，真实返回 17+28=45；这项检查也不替代浏览器交互验收。'
     report=f'''---

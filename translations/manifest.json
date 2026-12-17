@@ -1069,8 +1069,8 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/gpu-failure-atlas.md": {
-      "source_sha256": "305f4798150306841434682ddf4122f5c9a647429eb928b105077a3131628d5d",
-      "english_sha256": "a2fad6f4784f1cd64a31013b5d7ac017d73ab65ab24605698813bbb0cd14e65b",
+      "source_sha256": "dc00e11bcda5daa55ba95ed951b0be45722ab59c39dc37aa483d0c3080c2969b",
+      "english_sha256": "5f43bf24831f88f04721fb9815a8115e9047d9d54e4b17dddb7bc33cc4a92f1d",
       "translated_at": "2026-10-16T12:17:20.287011+00:00",
       "method": "model-assisted translation; structural checks passed",
       "review": "pending editorial review"
@@ -1256,8 +1256,8 @@
       "reviewed_at": "2026-10-16T13:14:47.516986+00:00"
     },
     "ai-k8s/practices/minimax-h3-h20-benchmark.md": {
-      "source_sha256": "0f19d0ff9cf30882eaa1126bc5bf719d82e5ac88f26f85d3124501a569af0372",
-      "english_sha256": "8cb0ef919bb9fbae794b5dd43131252595846382e27aa0c63a56954ec08fc3c4",
+      "source_sha256": "a9474835bb41bbe9163b882b248c728acad001ab7023b98ede0020df26bf8a8a",
+      "english_sha256": "710cb2220e20ff4ce445ad5fec45c3ece78a4d467e53385e3e799801afd4ee6d",
       "translated_at": "2026-10-16T12:52:38.546955+00:00",
       "method": "model-assisted translation; structural checks passed",
       "review": "reviewed against source",
@@ -1333,8 +1333,8 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/rbg-existing-cluster.md": {
-      "source_sha256": "e6d75e5be8e36cc8c2de5e1a5161bca6c5062d1f924484f1981884e326647660",
-      "english_sha256": "c2fedc1b14d5c71d3687837aad87059ebf7ed3a82caecaf700a59533f1a96900",
+      "source_sha256": "4c03e14aa797f6ff93e9e272d9e87865f14773e770f0dcbdece143d96ed333b4",
+      "english_sha256": "bfc14100b85bd4efd74eac5ec4720cadcf7f4c5006a538bc37503f1ce9767cbb",
       "translated_at": "2026-10-16T13:19:32.196385+00:00",
       "method": "model-assisted translation; structural checks passed",
       "review": "reviewed against source",

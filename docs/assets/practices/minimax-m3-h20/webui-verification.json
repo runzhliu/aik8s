@@ -14,5 +14,5 @@
     "other_connections_preserved": true
   },
   "browser_screenshot": "UNAVAILABLE_NO_CONNECTED_BROWSER",
-  "scope": "Both engines registered serially using gmanctl in existing OpenWebUI; no new instance."
+  "scope": "Both engines registered serially via kubectl in existing OpenWebUI; no new instance."
 }

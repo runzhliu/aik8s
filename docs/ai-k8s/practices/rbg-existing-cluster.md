@@ -223,12 +223,12 @@ helm upgrade --install rbgs \
 ```text
 Deployment/rbgs-controller-manager  1/1 Ready
 Image                              rolebasedgroup/rbgs-controller:v0.8.0-47cfe17
-Node                               10.189.110.112
+Node                               worker-node-b
 ```
 
 ### 5.1 实际遇到的安装坑
 
-第一次安装时，CRD Upgrade Job 落到了已禁止调度的 `10.189.110.111`。Chart 默认给该 Job 配置了 `operator: Exists` 的全污点容忍，因此它仍可被分配到异常节点。镜像成功拉取后，Pod 内访问 `10.96.0.1:443` 超时，CRD 安装无法继续。
+第一次安装时，CRD Upgrade Job 落到了已禁止调度的 `worker-node-a`。Chart 默认给该 Job 配置了 `operator: Exists` 的全污点容忍，因此它仍可被分配到异常节点。镜像成功拉取后，Pod 内访问 `10.96.0.1:443` 超时，CRD 安装无法继续。
 
 处理方式不是更换镜像，而是把 Job 和 Controller 的 `nodeSelector` 指向确认健康的节点后重试。生产建议进一步：
 

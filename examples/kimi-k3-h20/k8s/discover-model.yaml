@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kimi-k3-discover-model
-  namespace: aik8s-ms
+  namespace: llm-serving
   labels:
     app.kubernetes.io/part-of: kimi-k3-h20
 spec:
@@ -16,7 +16,7 @@ spec:
     spec:
       restartPolicy: Never
       nodeSelector:
-        kubernetes.io/hostname: 10.91.0.106
+        kubernetes.io/hostname: "<H20_NODE_1>"
       tolerations:
         - key: quarantine-room
           operator: Equal
@@ -28,7 +28,7 @@ spec:
           effect: NoExecute
       containers:
         - name: discover
-          image: vip-gd-harbor.tencentcloudcr.com/aiplatform/loki_tf_cuda@sha256:73a36cd4831523c8800b76bb6439c767e5060df19633338eba9902df3a9a3115
+          image: registry.example.invalid/tools/cuda-inspector:latest
           imagePullPolicy: IfNotPresent
           command: ["python3", "-c"]
           args:
