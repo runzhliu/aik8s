@@ -233,6 +233,7 @@
   "K3s 集群升级": "K3s Cluster Upgrade",
   "升级与 DRA 预检报告": "Upgrade and DRA Preflight Report",
   "DeepSeek 1214 Day0：H20-3e 与 PRO 5000 双引擎实测": "DeepSeek 1214 Day 0: H20-3e & PRO 5000 Dual-Engine Benchmarks",
+  "DeepSeek 1214 线上“过度思考”排障与 PRO 5000 回放": "DeepSeek 1214 Overthinking Postmortem & PRO 5000 Replay",
   "DeepSeek 1017 Day0：vLLM 与百万 Token 实测": "DeepSeek 1017 Day0: vLLM and Million-Token Tests",
   "DeepSeek 1017：PRO 5000 与 H20 线上观察": "DeepSeek 1017: PRO 5000 and H20 Production Observations",
   "Microsandbox Kubernetes 实战": "Microsandbox on Kubernetes in Practice",

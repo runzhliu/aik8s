@@ -1844,6 +1844,12 @@
       "english_sha256": "8efe7683484592ce0d98fb8d11cfff56627017a45b1a6ffe8eda04ff16c2b49d",
       "reviewed_at": "2026-12-17T04:09:51.469924+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/deepseek-v41-1214-overthinking-troubleshooting.md": {
+      "source_sha256": "2ef0da6df3db731d47cfe08dcf8d75c82f0f833004f481843670bb958d4bfea3",
+      "english_sha256": "6a0aa37b4f35298cf31877d737c57eeea44fc99835e162a05fd13d803934bd6d",
+      "reviewed_at": "2026-12-17T07:01:50.194364+00:00",
+      "review": "reviewed against source"
     }
   }
 }
