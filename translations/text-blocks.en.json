@@ -2471,5 +2471,11 @@
     "pages": [
       "ai-k8s/rag-agent/cubesandbox-agent-adapter-v07.md"
     ]
+  },
+  "99f0ff272de3f615cdde1ff52c7edc08d33b8999c3f480ff6cfb783b251b97aa": {
+    "translation": "# Actual output of kubeadm upgrade diff v1.38.0: only 3 control-plane image tags changed; custom scheduler configuration and etcd remained intact\n--- /etc/kubernetes/manifests/kube-controller-manager.yaml\n+++ new manifest\n@@ -27 +27 @@\n-    image: registry.k8s.io/kube-controller-manager:v1.38.0-rc.0\n+    image: registry.k8s.io/kube-controller-manager:v1.38.0\n--- /etc/kubernetes/manifests/kube-scheduler.yaml\n+++ new manifest\n@@ -19 +19 @@\n-    image: registry.k8s.io/kube-scheduler:v1.38.0-rc.0\n+    image: registry.k8s.io/kube-scheduler:v1.38.0\n--- /etc/kubernetes/manifests/kube-apiserver.yaml\n+++ new manifest\n@@ -42 +42 @@\n-    image: registry.k8s.io/kube-apiserver:v1.38.0-rc.0\n+    image: registry.k8s.io/kube-apiserver:v1.38.0",
+    "pages": [
+      "ai-k8s/practices/kubernetes-138-ga-upgrade-practice.md"
+    ]
   }
 }
