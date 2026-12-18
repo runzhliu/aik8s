@@ -2,7 +2,7 @@
 title: "OpenShell on Kubernetes in Practice: Node Gates, Landlock Isolation, L7 Policy Hot-Reload, and Zero-Secret Injection"
 description: Hands-on deployment of NVIDIA OpenShell v0.1.13 and Kubernetes SIGs agent-sandbox v1.0.14 across three Kubernetes clusters with distinct kernels and CRI runtimes, validating dual-Pod zero-privilege isolation, Linux 6.2+ Landlock and SupplementalGroupsPolicy=Strict gates, deny-by-default egress with binary-aware L7 REST hot-reload, zero-secret credential injection, OCSF 1.8.0 auditing, and live RSS overhead
 status: evolving
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 ---
 
 # OpenShell on Kubernetes in Practice: Node Gates, Landlock Isolation, L7 Policy Hot-Reload, and Zero-Secret Injection
@@ -479,7 +479,79 @@ If an enterprise already operates thousands of persistent per-employee OpenClaw 
 
 ---
 
-### 6.2 Integrating with DSH (DeepSeek Harness): Beyond Local `dsh-sandbox` via Unified Adapter + Cordis / MCP
+### 6.2 End-to-End Interaction Flow: How a User's OpenClaw Safely Accesses Production Containers via OpenShell
+
+In real enterprise rollouts, one concrete question comes up immediately: **"We want engineers' personal OpenClaw agents to inspect production issues—and even run controlled diagnostics inside production containers—without ever handing OpenClaw a production `kubeconfig` or host SSH private key. How should OpenClaw and OpenShell interact step by step?"**
+
+The governing security invariant is simple: **never place production credentials inside OpenClaw or the sandbox, and never open raw SSH or broad Pod CIDR access to production nodes. Instead, treat OpenShell's dual-Pod pair as a zero-secret bastion whose egress terminates strictly at a least-privilege RBAC Kubernetes API endpoint or a dedicated production container diagnostic gateway.**
+
+The complete three-phase, nine-step interaction sequence is shown below:
+
+![End-to-End Flow: How OpenClaw Safely Accesses Production Containers via OpenShell](../../assets/rag-agent/openshell-kubernetes/fig-05-openclaw-openshell-prod-container-flow.png)
+
+#### Phase A · Session Bootstrap & Zero-Secret Dual-Pod Binding (Steps 1–3)
+
+1. **OpenClaw requests a sandbox lease (Step 1)**: A user asks OpenClaw to troubleshoot a production workload (for example, fetching the last 200 log lines and health status of a failing Pod in `prod-order`). Through the native `@openclaw/openshell-sandbox` plugin (or Unified Sandbox Adapter), OpenClaw sends an **mTLS** request to OpenShell Gateway carrying `X-OA-User` and `sessionKey`, creating or reusing a session sandbox bound to a **read-only production diagnostic provider** (`prod-diag-readonly`). OpenClaw itself holds zero production `kubeconfig` files or cluster tokens.
+2. **Gateway splits secrets across the dual-Pod boundary (Steps 2a / 2b)**: OpenShell Gateway reconciles the dual-Pod pair via `agent-sandbox`—the untrusted **Sandbox Pod** (`UID 10001`, zero privileges, Landlock filesystem lockdown) receives only an opaque placeholder `PROD_API_TOKEN=openshell:resolve:env:...`, while only the trusted **`os-supervisor` Pod** holds the decrypted short-lived least-privilege token and initial L7 read-only policy in memory.
+3. **Managed command dispatch (Step 3)**: OpenClaw dispatches diagnostic commands into the Sandbox Pod over the `openshell ssh-config` managed SSH transport (or `openshell sandbox exec`). In `mode: "mirror"`, working artifacts sync exclusively within `/sandbox` without touching host directories.
+
+#### Phase B · Read-Only Triage, Zero-Secret Injection & L7 Enforcement (Steps 4–6)
+
+4. **Allowlisted binary issues a read-only request (Step 4)**: Inside the Sandbox Pod, only an allowlisted client binary (such as `/usr/bin/curl` or a vetted diagnostic CLI) sends a `GET` request carrying `${PROD_API_TOKEN}` across the `TLS :5500` boundary to `os-supervisor` (targeting a production diagnostic gateway such as `GET /v1/namespaces/prod-order/pods/<pod>/logs` or scoped Kubernetes API `GET /api/v1/namespaces/prod-order/pods/<pod>/log`).
+5. **Three-gate check + transparent secret injection in `os-supervisor` (Step 5)**: Applying the exact mechanisms verified in Labs 2 and 3, `os-supervisor` verifies (a) the calling binary path against `binaries`, (b) `protocol: rest` with `access: read-only`, and (c) the target endpoint allowlist. Only when all three pass does `os-supervisor` swap the placeholder for a real short-lived `Authorization: Bearer <short-lived-token>` header and forward the request to the production container entry point.
+6. **Least-privilege return and hard denial of escalation (Step 6)**: The production side enforces Kubernetes RBAC (scoped to the target `Namespace` and read-only verbs such as `pods/get`, `pods/log`, `pods/status`, or gateway-enforced read-only diagnostic commands) and returns sanitized output to OpenClaw. Meanwhile, if prompt injection or agent drift attempts escalation:
+   - `POST` / `DELETE` / `PATCH` (such as deleting a Pod, patching config, or invoking `/exec` without approval) → blocked at L7 by `os-supervisor` with **`HTTP 403 policy_denied`**;
+   - Writing a quick `python3` script or switching to `wget` against the exact same endpoint → blocked by binary enforcement with **`EACCES (Permission denied)`**;
+   - Probing unrelated production Pod IPs or exfiltrating environment variables to an unapproved host → blocked by `deny-by-default` in **`2–8 ms`**, and dumping `env` yields only the useless placeholder token.
+
+#### Phase C · HITL-Approved Container Exec Window, Auto-Revocation & OCSF Audit (Steps 7–9)
+
+7. **Human-in-the-loop (HITL) approval triggers live policy hot-reload (Step 7)**: When read-only logs are insufficient and entering a specific production container is genuinely required (for instance running `jstack`, `pprof`, inspecting file descriptors, or executing an approved fix), OpenClaw initiates an **HITL approval ticket** pinning a single target `Namespace/Pod`, allowed diagnostic/action scope, and strict TTL (for example `10–15` minutes). Once approved, the control plane invokes `openshell policy set <sandbox> --policy <scoped-exec-policy.yaml> --wait` to open the scoped container diagnostic/exec endpoint **with zero sandbox restarts**, paired with a short-lived token constrained via single-Pod `resourceNames`.
+8. **Immediate revocation after execution (Step 8)**: As soon as the diagnostic step finishes (or the TTL expires), OpenClaw/Adapter calls `openshell policy set` again to revert the sandbox back to read-only or `deny-all` and expires the short-lived token, eliminating standing exec exposure.
+9. **End-to-end OCSF `1.8.0` audit correlation (Step 9)**: OpenShell Gateway emits structured OCSF `1.8.0` events correlated with OpenClaw's `X-OA-User`, session ID, approval ticket, and Kubernetes API audit logs—providing full traceability from user identity and OpenClaw session down to policy revision, target production Pod, and every denied action.
+
+#### Reference Policy Skeleton (Phase B: Read-Only Production Container Diagnostics)
+
+The declarative policy below builds directly on the Lab 2 / Lab 3 syntax verified earlier, confining Phase B triage to a read-only production diagnostic gateway (or scoped Kubernetes API):
+
+```yaml
+# policy-openclaw-prod-readonly.yaml
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /etc
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: "1000"
+  run_as_group: "1000"
+network_policies:
+  prod_container_diag_readonly:
+    name: prod_container_diag_readonly
+    endpoints:
+      - host: prod-diag-gateway.ops.svc.cluster.local
+        port: 8443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+```
+
+> **Four production guardrails to keep non-negotiable**: (1) **Never mount production `kubeconfig`, long-lived ServiceAccount tokens, or SSH keys into OpenClaw or sandboxes**—inject short-lived tokens exclusively through OpenShell Provider Profiles; (2) **Terminate access at a production container diagnostic gateway or `resourceNames`-scoped Kubernetes API**, never by opening arbitrary TCP routes to production Pod CIDRs; (3) **Strictly separate Phase B (read-only) from Phase C (container exec/mutation)** so standing sandboxes never carry `pods/exec` permissions by default; (4) **Layer OpenShell policy with production RBAC**—OpenShell enforces *which binary*, *which HTTP verb*, *zero secret exposure*, and *zero-restart revocation*, while production RBAC / the diagnostic gateway enforces *which exact Namespace/Pod* and *which allowlisted commands* may run.
+
+---
+
+### 6.3 Integrating with DSH (DeepSeek Harness): Beyond Local `dsh-sandbox` via Unified Adapter + Cordis / MCP
 
 When integrating DSH, first respect the architectural boundary already validated in [CubeSandbox Enhancing OpenClaw and DSH in Practice](cubesandbox-openclaw-dsh-enterprise-practice.md):
 
@@ -499,7 +571,7 @@ Accordingly, DSH integrates with OpenShell along the exact same three-step archi
 
 ---
 
-### 6.3 Unlocking the Highest Enterprise Leverage: Standardizing Internal Services as OpenShell Provider Profiles
+### 6.4 Unlocking the Highest Enterprise Leverage: Standardizing Internal Services as OpenShell Provider Profiles
 
 Treating OpenShell merely as "another remote bash container" leaves half of its value on the table. The single biggest security dividend when integrating OpenShell with OpenClaw and DSH is **unified credential and egress consolidation**:
 
@@ -510,7 +582,7 @@ Treating OpenShell merely as "another remote bash container" leaves half of its 
 
 ---
 
-### 6.4 Hybrid Execution Tiering: Routing Between OpenShell and CubeSandbox MicroVMs
+### 6.5 Hybrid Execution Tiering: Routing Between OpenShell and CubeSandbox MicroVMs
 
 At 5,000+ employee scale (see [Enterprise Agent Architecture Survey](dsh-enterprise-agent-control-plane-and-concurrency.md)), no single isolation mechanism fits every workload. Sitting behind one Unified Sandbox Adapter, teams should route traffic across **L0 / L1 / L2 execution tiers** by task risk:
 

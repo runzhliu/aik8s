@@ -928,6 +928,210 @@ def build_fig04(data: dict, lang: str) -> str:
     return wrap_page(kicker, title, subtitle, "", f'<div style="flex:1; min-height:0;">{svg}</div>', footer_left)
 
 
+def build_fig05(data: dict, lang: str) -> str:
+    is_zh = (lang == "zh")
+    kicker = (
+        "OPENCLAW × OPENSHELL · 安全访问生产容器端到端交互时序"
+        if is_zh else
+        "OPENCLAW × OPENSHELL · SECURE PRODUCTION CONTAINER ACCESS FLOW"
+    )
+    title = (
+        "OpenClaw 通过 OpenShell 安全访问生产容器的端到端交互过程"
+        if is_zh else
+        "End-to-End Flow: How OpenClaw Safely Accesses Production Containers via OpenShell"
+    )
+    subtitle = (
+        "OpenClaw 零生产凭据 · 沙箱仅见占位符 · os-supervisor 进程级 L7 门禁与透明注入 · 排障只读与 HITL 审批窗口动态切换"
+        if is_zh else
+        "Zero prod secrets in OpenClaw · Placeholder-only sandbox · Binary-aware L7 & token swap in os-supervisor · Read-only to HITL-approved window"
+    )
+
+    if is_zh:
+        actors = [
+            ("① 用户 & OpenClaw", "个人前台 · 零生产密钥", "#4285F4", "#E8F0FE", "#1967D2"),
+            ("② OpenShell Gateway", "mTLS · 策略 · 加密 Provider", "#7B61FF", "#F3E8FD", "#7627BB"),
+            ("③ Sandbox Pod (不可信)", "UID 10001 · Landlock · 占位符", "#EA6A5B", "#FCE8E6", "#C5221F"),
+            ("④ os-supervisor (可信)", "TLS :5500 · L7 代理 · 换密钥", "#137333", "#E6F4EA", "#137333"),
+            ("⑤ 生产容器入口 → Prod Pod", "受控 K8s API / 诊断网关", "#5F6368", "#F1F3F4", "#202124"),
+        ]
+        ph_a = "阶段 A · 会话建连与零密钥双 Pod 初始化"
+        ph_b = "阶段 B · 默认只读排障、零密钥透明注入与 L7 越权阻断"
+        ph_c = "阶段 C · HITL 人工审批受限容器进入窗口、自动回收与 OCSF 审计"
+        s1 = "1. mTLS 请求建/复用沙箱（携带 X-OA-User / Session），绑定只读 Prod Provider"
+        s2a = "2a. 创建双 Pod：沙箱仅注入占位符 openshell:resolve:env:..."
+        s2b = "2b. 解密下发短令牌 + L7 策略（仅驻留可信侧）"
+        s3 = "3. 经受管 SSH / sandbox exec 下发诊断命令（OpenClaw 不碰 kubeconfig）"
+        s4 = "4. 白名单二进制 (curl / 受控 CLI) 携占位符请求 GET 日志/状态"
+        s5 = "5. 校验 [二进制 + GET 只读 + 目标白名单] → 注入真实 Bearer Token"
+        s5r = "6. 返回目标 Pod 脱敏日志/状态（最小权限 RBAC 仅限授权 Namespace/Pod）"
+        s5x = "越权硬阻断：POST/DELETE → HTTP 403 policy_denied；python3/wget → EACCES；非目标 Pod 2–8 ms 阻断"
+        s6 = "7. 需进容器执行诊断/变更：HITL 人工审批通过 → openshell policy set --wait 零重启热更新"
+        s7 = "8. 临时开启单 Pod TTL 受控诊断/exec 窗口 → 动作完成立刻回收到 deny-all 并吊销短令牌"
+        s8 = "9. 全链路 OCSF 1.8.0 审计闭环：关联 X-OA-User + OpenClaw Session + 策略版本 + 目标 Pod + 拦截记录"
+        footer_left = "设计边界：不向 OpenClaw 或沙箱下发生产 kubeconfig/SSH 私钥；真实生产访问统一经受控 K8s API 或诊断网关 + 最小权限 RBAC 收口"
+    else:
+        actors = [
+            ("1. User & OpenClaw", "Gateway · Zero Prod Keys", "#4285F4", "#E8F0FE", "#1967D2"),
+            ("2. OpenShell Gateway", "mTLS · Policy · Provider", "#7B61FF", "#F3E8FD", "#7627BB"),
+            ("3. Sandbox Pod (Untrusted)", "UID 10001 · Landlock · Stub", "#EA6A5B", "#FCE8E6", "#C5221F"),
+            ("4. os-supervisor (Trusted)", "TLS :5500 · L7 Proxy · Swap", "#137333", "#E6F4EA", "#137333"),
+            ("5. Prod Entry → Prod Pod", "RBAC K8s API / Diag Gateway", "#5F6368", "#F1F3F4", "#202124"),
+        ]
+        ph_a = "PHASE A · SESSION BOOTSTRAP & ZERO-SECRET DUAL-POD BINDING"
+        ph_b = "PHASE B · READ-ONLY TRIAGE, ZERO-SECRET INJECTION & L7 ENFORCEMENT"
+        ph_c = "PHASE C · HITL-APPROVED CONTAINER WINDOW, AUTO-REVOCATION & OCSF AUDIT"
+        s1 = "1. mTLS create/reuse sandbox (X-OA-User / Session) + bind read-only Prod Provider"
+        s2a = "2a. Spawn dual-Pod: placeholder only (openshell:resolve:env:...)"
+        s2b = "2b. Push real short-lived token + L7 policy (trusted only)"
+        s3 = "3. Dispatch diagnostic cmd via managed SSH / sandbox exec (no prod kubeconfig)"
+        s4 = "4. Allowed binary (curl / CLI) requests GET logs/status with stub"
+        s5 = "5. Verify [binary + GET read-only + allowlist] → inject real Bearer"
+        s5r = "6. Return scoped logs/status (least-privilege RBAC bound to target Namespace/Pod)"
+        s5x = "Blocked: POST/DELETE → 403 policy_denied · python3/wget → EACCES · non-target Pod 2–8 ms"
+        s6 = "7. Need container exec/change: HITL approval → openshell policy set --wait (live reload, 0-restart)"
+        s7 = "8. Open TTL-bound single-Pod exec window → immediately revoke to deny-all & expire short token"
+        s8 = "9. End-to-End OCSF 1.8.0 Audit: correlates X-OA-User + OpenClaw Session + policy rev + target Pod + denials"
+        footer_left = "Trust boundary: never mount prod kubeconfig or SSH keys into OpenClaw/sandbox; route via scoped K8s API or diagnostic gateway with least-privilege RBAC"
+
+    # 5 evenly spaced actor centers across viewBox 1120 x 490
+    xs = [114, 337, 560, 783, 1006]
+    box_w = 200
+
+    actor_svg_parts = []
+    lifeline_parts = []
+    for idx, (name, sub, stroke_c, fill_c, text_c) in enumerate(actors):
+        cx = xs[idx]
+        x0 = cx - box_w // 2
+        actor_svg_parts.append(f"""
+      <rect x="{x0}" y="6" width="{box_w}" height="52" rx="10" fill="#FFFFFF" stroke="{stroke_c}" stroke-width="1.6"/>
+      <rect x="{x0}" y="6" width="{box_w}" height="27" rx="10" fill="{fill_c}"/>
+      <rect x="{x0}" y="23" width="{box_w}" height="10" fill="{fill_c}"/>
+      <text x="{cx}" y="24" text-anchor="middle" font-size="11.4" font-weight="600" fill="{text_c}">{name}</text>
+      <text x="{cx}" y="48" text-anchor="middle" font-size="9.8" fill="#5F6368">{sub}</text>""")
+        lifeline_parts.append(
+            f'<line x1="{cx}" y1="58" x2="{cx}" y2="482" stroke="#DADCE0" stroke-width="1.3" stroke-dasharray="4,4"/>'
+        )
+
+    svg = f"""
+    <svg viewBox="0 0 1120 490" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"
+         style="font-family: 'Helvetica Neue', 'Hiragino Sans GB', sans-serif;">
+      <defs>
+        <marker id="f5-blue" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1A73E8"/>
+        </marker>
+        <marker id="f5-iris" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7B61FF"/>
+        </marker>
+        <marker id="f5-green" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#137333"/>
+        </marker>
+        <marker id="f5-coral" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#C5221F"/>
+        </marker>
+        <marker id="f5-slate" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#5F6368"/>
+        </marker>
+      </defs>
+
+      <!-- Phase background bands -->
+      <!-- Phase A -->
+      <rect x="8" y="68" width="1104" height="122" rx="10" fill="#F8FAFF" stroke="#E0E9FE" stroke-width="1"/>
+      <rect x="8" y="68" width="4" height="122" rx="2" fill="#4285F4"/>
+      <text x="20" y="84" font-size="9.8" font-weight="700" letter-spacing="0.04em" fill="#1967D2">{ph_a}</text>
+
+      <!-- Phase B -->
+      <rect x="8" y="198" width="1104" height="156" rx="10" fill="#F7FCF8" stroke="#D7EEDC" stroke-width="1"/>
+      <rect x="8" y="198" width="4" height="156" rx="2" fill="#137333"/>
+      <text x="20" y="214" font-size="9.8" font-weight="700" letter-spacing="0.04em" fill="#137333">{ph_b}</text>
+
+      <!-- Phase C -->
+      <rect x="8" y="362" width="1104" height="122" rx="10" fill="#FAF7FF" stroke="#E7DBFD" stroke-width="1"/>
+      <rect x="8" y="362" width="4" height="122" rx="2" fill="#7B61FF"/>
+      <text x="20" y="378" font-size="9.8" font-weight="700" letter-spacing="0.04em" fill="#7627BB">{ph_c}</text>
+
+      <!-- Vertical lifelines -->
+      {"".join(lifeline_parts)}
+
+      <!-- Subtle trust-boundary dashed divider between Untrusted Sandbox (Lane 3) and Trusted os-supervisor (Lane 4) -->
+      <line x1="671" y1="64" x2="671" y2="484" stroke="#EA6A5B" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.65"/>
+      <rect x="615" y="61" width="112" height="16" rx="8" fill="#FCE8E6" stroke="#EA6A5B" stroke-width="0.9"/>
+      <text x="671" y="72.5" text-anchor="middle" font-size="8.8" font-weight="700" fill="#C5221F">{"TLS :5500 信任边界" if is_zh else "TLS :5500 Boundary"}</text>
+
+      <!-- Actor header boxes -->
+      {"".join(actor_svg_parts)}
+
+      <!-- ==================== PHASE A ARROWS ==================== -->
+      <!-- Step 1: Lane 1 -> Lane 2 -->
+      <line x1="{xs[0]}" y1="108" x2="{xs[1]-6}" y2="108" stroke="#1A73E8" stroke-width="1.9" marker-end="url(#f5-blue)"/>
+      <circle cx="{xs[0]}" cy="108" r="3.5" fill="#1A73E8"/>
+      <text x="{xs[0]+10}" y="100" font-size="10.2" font-weight="600" fill="#1967D2"
+            paint-order="stroke" stroke="#F8FAFF" stroke-width="4.5" stroke-linejoin="round">{s1}</text>
+
+      <!-- Step 2a & 2b: Lane 2 -> Lane 3 (placeholder) & Lane 2 -> Lane 4 (real secret + policy) -->
+      <line x1="{xs[1]}" y1="138" x2="{xs[2]-6}" y2="138" stroke="#EA6A5B" stroke-width="1.8" marker-end="url(#f5-coral)"/>
+      <circle cx="{xs[1]}" cy="138" r="3.5" fill="#EA6A5B"/>
+      <text x="{xs[1]+10}" y="130" font-size="9.8" font-weight="600" fill="#C5221F"
+            paint-order="stroke" stroke="#F8FAFF" stroke-width="4.5" stroke-linejoin="round">{s2a}</text>
+
+      <line x1="{xs[1]}" y1="154" x2="{xs[3]-6}" y2="154" stroke="#7B61FF" stroke-width="1.8" marker-end="url(#f5-iris)"/>
+      <circle cx="{xs[1]}" cy="154" r="3.5" fill="#7B61FF"/>
+      <text x="{xs[2]+118}" y="147" font-size="9.8" font-weight="600" fill="#7627BB"
+            paint-order="stroke" stroke="#F8FAFF" stroke-width="4.5" stroke-linejoin="round">{s2b}</text>
+
+      <!-- Step 3: Lane 1 -> Lane 3 -->
+      <line x1="{xs[0]}" y1="181" x2="{xs[2]-6}" y2="181" stroke="#1A73E8" stroke-width="1.9" marker-end="url(#f5-blue)"/>
+      <circle cx="{xs[0]}" cy="181" r="3.5" fill="#1A73E8"/>
+      <text x="{xs[0]+10}" y="174" font-size="10.1" font-weight="600" fill="#202124"
+            paint-order="stroke" stroke="#F8FAFF" stroke-width="4.5" stroke-linejoin="round">{s3}</text>
+
+      <!-- ==================== PHASE B ARROWS ==================== -->
+      <!-- Step 4: Lane 3 -> Lane 4 -->
+      <line x1="{xs[2]}" y1="241" x2="{xs[3]-6}" y2="241" stroke="#137333" stroke-width="1.9" marker-end="url(#f5-green)"/>
+      <circle cx="{xs[2]}" cy="241" r="3.5" fill="#137333"/>
+      <text x="{xs[2]-14}" y="233" font-size="10.1" font-weight="600" fill="#202124"
+            paint-order="stroke" stroke="#F7FCF8" stroke-width="4.5" stroke-linejoin="round">{s4}</text>
+
+      <!-- Step 5: Lane 4 -> Lane 5 -->
+      <line x1="{xs[3]}" y1="274" x2="{xs[4]-6}" y2="274" stroke="#137333" stroke-width="2.1" marker-end="url(#f5-green)"/>
+      <circle cx="{xs[3]}" cy="274" r="3.8" fill="#137333"/>
+      <text x="{xs[3]-88}" y="266" font-size="10.1" font-weight="600" fill="#137333"
+            paint-order="stroke" stroke="#F7FCF8" stroke-width="4.5" stroke-linejoin="round">{s5}</text>
+
+      <!-- Step 6 (Return): Lane 5 -> Lane 1 -->
+      <line x1="{xs[4]}" y1="305" x2="{xs[0]+6}" y2="305" stroke="#5F6368" stroke-width="1.7" stroke-dasharray="6,3" marker-end="url(#f5-slate)"/>
+      <circle cx="{xs[4]}" cy="305" r="3.3" fill="#5F6368"/>
+      <text x="{xs[1]+20}" y="297" font-size="10.0" font-weight="500" fill="#3C4043"
+            paint-order="stroke" stroke="#F7FCF8" stroke-width="4.5" stroke-linejoin="round">{s5r}</text>
+
+      <!-- Blocked callout bar inside Phase B -->
+      <rect x="{xs[2]-18}" y="321" width="560" height="24" rx="6" fill="#FCE8E6" stroke="#EA6A5B" stroke-width="1.1"/>
+      <circle cx="{xs[2]-3}" cy="333" r="7.5" fill="#C5221F"/>
+      <text x="{xs[2]-3}" y="336.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">×</text>
+      <text x="{xs[2]+11}" y="336.8" font-size="9.7" font-weight="600" fill="#C5221F">{s5x}</text>
+
+      <!-- ==================== PHASE C ARROWS ==================== -->
+      <!-- Step 7: Lane 1 -> Lane 2 (HITL policy set) -->
+      <line x1="{xs[0]}" y1="406" x2="{xs[1]-6}" y2="406" stroke="#7B61FF" stroke-width="1.9" marker-end="url(#f5-iris)"/>
+      <circle cx="{xs[0]}" cy="406" r="3.5" fill="#7B61FF"/>
+      <text x="{xs[0]+10}" y="398" font-size="10.1" font-weight="600" fill="#7627BB"
+            paint-order="stroke" stroke="#FAF7FF" stroke-width="4.5" stroke-linejoin="round">{s6}</text>
+
+      <!-- Step 8: Lane 2 -> Lane 4 -> Lane 5 (temporary TTL exec window & revoke) -->
+      <line x1="{xs[1]}" y1="437" x2="{xs[3]-6}" y2="437" stroke="#7B61FF" stroke-width="1.8" marker-end="url(#f5-iris)"/>
+      <line x1="{xs[3]}" y1="437" x2="{xs[4]-6}" y2="437" stroke="#137333" stroke-width="1.9" marker-end="url(#f5-green)"/>
+      <circle cx="{xs[1]}" cy="437" r="3.5" fill="#7B61FF"/>
+      <circle cx="{xs[3]}" cy="437" r="3.5" fill="#137333"/>
+      <text x="{xs[1]+10}" y="429" font-size="10.0" font-weight="600" fill="#202124"
+            paint-order="stroke" stroke="#FAF7FF" stroke-width="4.5" stroke-linejoin="round">{s7}</text>
+
+      <!-- Step 9: OCSF Audit Strip across bottom -->
+      <rect x="{xs[0]-8}" y="452" width="994" height="24" rx="6" fill="#E8F0FE" stroke="#4285F4" stroke-width="1.1"/>
+      <text x="{(xs[0]+xs[4])//2}" y="467.8" text-anchor="middle" font-size="9.8" font-weight="600" fill="#1967D2">{s8}</text>
+    </svg>
+    """
+    return wrap_page(kicker, title, subtitle, "", f'<div style="flex:1; min-height:0;">{svg}</div>', footer_left)
+
+
 def main() -> None:
     import sys
     only = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -937,6 +1141,7 @@ def main() -> None:
         ("fig-02-openshell-security-matrix-and-labs.png", build_fig02),
         ("fig-03-openshell-rss-and-latency.png", build_fig03),
         ("fig-04-openshell-openclaw-dsh-integration.png", build_fig04),
+        ("fig-05-openclaw-openshell-prod-container-flow.png", build_fig05),
     ]
     for fname, fn in builders:
         if only and only not in fname:

@@ -2,7 +2,7 @@
 title: OpenShell Kubernetes 实战：节点门槛、Landlock 隔离、L7 策略热更新与零密钥注入
 description: 在三个不同内核与 CRI 的 Kubernetes 集群上实战部署 NVIDIA OpenShell v0.1.13 与 Kubernetes SIGs agent-sandbox v1.0.14，验证双 Pod 零特权架构、Linux 6.2+ Landlock 与 SupplementalGroupsPolicy=Strict 硬门槛、deny-by-default 出网与进程级 L7 REST 策略热更新、零密钥凭据注入、OCSF 1.8.0 审计及真实内存开销
 status: evolving
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 ---
 
 # OpenShell Kubernetes 实战：节点门槛、Landlock 隔离、L7 策略热更新与零密钥注入
@@ -480,7 +480,79 @@ openclaw plugins install @openclaw/openshell-sandbox
 
 ---
 
-### 6.2 融合 DSH（DeepSeek Harness）：绕开本机 `dsh-sandbox`，走统一 Adapter + Cordis / MCP
+### 6.2 端到端交互过程：用户的 OpenClaw 如何通过 OpenShell 安全访问生产容器
+
+在实际落地中，平台团队最常被问到的一个具体场景是：**“我们希望让研发或运维同学自己的 OpenClaw 能够排查生产问题、查看甚至受控进入生产容器，但绝对不能把生产 `kubeconfig` 或宿主机 SSH 私钥交给 OpenClaw——OpenClaw 和 OpenShell 到底应该怎么一步步交互？”**
+
+核心安全原则只有一句话：**不要让 OpenClaw 直接碰生产凭据，也不要让沙箱直连生产宿主机或裸 Pod 网段；而是把 OpenShell 双 Pod 当作“零密钥受控跳板”，所有生产容器访问统一收口到带最小权限 RBAC 的受控 Kubernetes API 或生产容器诊断网关。**
+
+完整的三阶段 9 步端到端交互时序如下：
+
+![OpenClaw 通过 OpenShell 安全访问生产容器的端到端交互过程](../../assets/rag-agent/openshell-kubernetes/fig-05-openclaw-openshell-prod-container-flow.png)
+
+#### 阶段 A · 会话建连与零密钥双 Pod 初始化（第 1–3 步）
+
+1. **OpenClaw 发起沙箱申请（第 1 步）**：用户在 OpenClaw 对话中提出生产排查需求（例如“查看 `prod-order` 命名空间下某个异常 Pod 的最近 200 行日志与健康状态”）。OpenClaw 通过原生 `@openclaw/openshell-sandbox` 插件（或统一 Sandbox Adapter）经 **mTLS** 调用 OpenShell Gateway，附带 `X-OA-User` 与 `sessionKey`，申请创建或复用当前会话沙箱，并绑定**只读生产诊断 Provider**（`prod-diag-readonly`）。OpenClaw 自身全程不保存任何生产 `kubeconfig` 或集群 Token。
+2. **Gateway 双侧分发，物理切分凭据边界（第 2a / 2b 步）**：OpenShell Gateway 通过 `agent-sandbox` 拉起独立双 Pod——不可信的 **Sandbox Pod**（`UID 10001`、零特权、Landlock 锁死文件系统）仅收到一个不可逆的环境变量占位符 `PROD_API_TOKEN=openshell:resolve:env:...`；而可信的 **`os-supervisor` Pod** 才在内存中持有解密后的短期最小权限令牌与初始 L7 只读策略。
+3. **受管命令通道投递（第 3 步）**：OpenClaw 通过 `openshell ssh-config` 管理的 SSH 通道（或 `openshell sandbox exec`）把受控诊断指令下发到 Sandbox Pod。如果采用 `mode: "mirror"`，排障脚本与结果文件仅在受控工作区 `/sandbox` 内同步，绝不触及宿主机路径。
+
+#### 阶段 B · 默认只读排障、零密钥透明注入与 L7 越权阻断（第 4–6 步）
+
+4. **白名单二进制发起只读请求（第 4 步）**：Sandbox Pod 内仅放行白名单客户端二进制（如 `/usr/bin/curl` 或预装的只读诊断 CLI）携带 `${PROD_API_TOKEN}` 占位符，经 `TLS :5500` 边界向 `os-supervisor` 发起 `GET` 请求（例如读取生产容器诊断网关 `GET /v1/namespaces/prod-order/pods/<pod>/logs` 或受控 K8s API `GET /api/v1/namespaces/prod-order/pods/<pod>/log`）。
+5. **`os-supervisor` 三道门禁 + 透明换密钥（第 5 步）**：`os-supervisor` 按前文 Lab 2 / Lab 3 验证过的机制依次核验——① 调用进程路径是否命中 `binaries` 白名单；② 目标主机、端口与 HTTP 方法是否满足 `protocol: rest` + `access: read-only`；③ 是否在目标端点白名单内。全部通过后，`os-supervisor` 才在出网瞬间将占位符替换为真实短期 `Authorization: Bearer <short-lived-token>`，转发至生产容器入口（受控 K8s API Server 或生产容器诊断网关）。
+6. **最小权限回传与越权硬阻断（第 6 步）**：生产侧结合 Kubernetes RBAC（仅授权目标 `Namespace` 与特定只读动词 `pods/get`、`pods/log`、`pods/status`，或由诊断网关校验白名单只读命令）返回脱敏后的日志与容器状态，沿原路呈现给用户。与此同时，若 Agent 因提示词注入或误判发起越权动作：
+   - 尝试 `POST` / `DELETE` / `PATCH`（如删除 Pod、改配置或擅自调用 `/exec`）→ `os-supervisor` 在 L7 直接返回 **`HTTP 403 policy_denied`**；
+   - 尝试在沙箱内写一段 `python3` 脚本或换用 `wget` 绕道访问同一生产接口 → 进程二进制校验触发 **`EACCES (Permission denied)`**；
+   - 尝试横向探测其他生产 Pod IP 或把环境变量发往外部地址 → `deny-by-default` 在 **`2–8 ms`** 内硬阻断，且即使打印 `env` 也只有无意义的占位符。
+
+#### 阶段 C · HITL 人工审批受限容器进入窗口、自动回收与 OCSF 审计（第 7–9 步）
+
+7. **人工审批门控触发策略热更新（第 7 步）**：如果只读日志不足以定位问题，确实需要进入指定生产容器执行诊断命令（如 `jstack`、`pprof`、查看进程句柄或受控变更），OpenClaw 必须先发起 **HITL（Human-in-the-Loop）人工审批单**，明确锁定单个目标 `Namespace/Pod`、允许执行的命令白名单与有效期（如 `10–15` 分钟 TTL）。审批通过后，控制面调用 `openshell policy set <sandbox> --policy <scoped-exec-policy.yaml> --wait` 在不重启沙箱的情况下在线放行对应容器诊断/exec 入口，并下发绑定单 Pod `resourceNames` 与短 TTL 的一次性凭据。
+8. **限时执行后立刻回收权限（第 8 步）**：诊断或受控操作一旦完成（或达到 TTL 超时），OpenClaw/Adapter 立即再次调用 `openshell policy set` 将网络策略回收到初始只读或 `deny-all`，同时失效该短期令牌，避免高敏容器入口长期敞开。
+9. **全链路 OCSF `1.8.0` 审计闭环（第 9 步）**：OpenShell Gateway 持续输出 OCSF `1.8.0` 安全审计事件，并与 OpenClaw 的 `X-OA-User`、会话 ID、审批单号及生产 K8s Audit Log 关联，形成“谁发起 → 通过哪个 OpenClaw 会话 → 命中哪版 OpenShell 策略 → 访问了哪个生产 Pod → 哪些越权尝试被拦下”的完整证据链。
+
+#### 参考策略模板（阶段 B：生产容器只读诊断）
+
+下面给出阶段 B 默认只读排障阶段的 OpenShell 策略骨架（延续 Lab 2 / Lab 3 已实测验证的语法结构，将目标收敛到生产容器诊断网关或受控 K8s API）：
+
+```yaml
+# policy-openclaw-prod-readonly.yaml
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /etc
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: "1000"
+  run_as_group: "1000"
+network_policies:
+  prod_container_diag_readonly:
+    name: prod_container_diag_readonly
+    endpoints:
+      - host: prod-diag-gateway.ops.svc.cluster.local
+        port: 8443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+```
+
+> **落地避坑的 4 条硬约束**：① **禁止把生产 `kubeconfig` / 长期 ServiceAccount Token / SSH 私钥挂载进 OpenClaw 或沙箱**，所有鉴权必须经 OpenShell Provider Profile 注入短期令牌；② **优先对接“生产容器诊断网关”或带精细 `resourceNames` RBAC 的 K8s API**，不要直接放开沙箱到生产业务 Pod CIDR 的任意 TCP 通道；③ **阶段 B（只读）与阶段 C（进入容器/变更）严格分离**，绝不给常驻沙箱默认开放 `pods/exec` 写权限；④ **OpenShell 策略与 K8s RBAC 必须双保险叠加**——OpenShell 守住“哪个进程、什么 HTTP 动词、不泄密钥、零重启秒回收”，生产侧 RBAC / 诊断网关守住“只能访问哪一个 Namespace/Pod 和哪几条白名单诊断命令”。
+
+---
+
+### 6.3 融合 DSH（DeepSeek Harness）：绕开本机 `dsh-sandbox`，走统一 Adapter + Cordis / MCP
 
 在对接 DSH 时，首先要明确一个架构边界（我们在 [用 CubeSandbox 增强 OpenClaw 与 DSH](cubesandbox-openclaw-dsh-enterprise-practice.md) 中已经验证过）：
 
@@ -500,7 +572,7 @@ openclaw plugins install @openclaw/openshell-sandbox
 
 ---
 
-### 6.3 真正释放企业价值的关键：把内部服务目录收口为 OpenShell Provider Profile
+### 6.4 真正释放企业价值的关键：把内部服务目录收口为 OpenShell Provider Profile
 
 如果只是把 OpenShell 当成一个“能跑 bash 的远端容器”，它的价值只用了一半。对企业平台团队而言，OpenShell 与 OpenClaw / DSH 融合后**收益最大的一步是“凭据与出网双收口”**：
 
@@ -511,7 +583,7 @@ openclaw plugins install @openclaw/openshell-sandbox
 
 ---
 
-### 6.4 企业内网混合执行分层：OpenShell 与 CubeSandbox 互补路由
+### 6.5 企业内网混合执行分层：OpenShell 与 CubeSandbox 互补路由
 
 在 5,000+ 人规模的企业 Agent 平台中（参见 [企业级智能体架构综述](dsh-enterprise-agent-control-plane-and-concurrency.md)），没有单一沙箱适合所有流量。挂在同一层 Unified Sandbox Adapter 之下，推荐按风险等级实施 **L0 / L1 / L2 三层自动分流**：
 
