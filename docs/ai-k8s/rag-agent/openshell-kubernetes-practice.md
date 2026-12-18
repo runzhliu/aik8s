@@ -402,16 +402,35 @@ filesystem read_only path '/etc' cannot be removed on a live sandbox
 
 ## 五、与既有 Kubernetes Agent Sandbox 方案的定位对比
 
-结合我们在本站已完成实战的其他沙箱体系（[Agent Sandbox 选型与分析](agent-sandbox-selection.md)、[OpenSandbox Kubernetes 实战](opensandbox-kubernetes-practice.md)、[CubeSandbox Kubernetes 部署实战](cubesandbox-kubernetes-practice.md)、[Microsandbox Kubernetes 实战](microsandbox-kubernetes-practice.md)），OpenShell 的生态定位非常清晰：
+结合我们在本站已完成实战的其他沙箱与接入治理体系（[Agent Sandbox 选型与分析](agent-sandbox-selection.md)、[OpenSandbox Kubernetes 实战](opensandbox-kubernetes-practice.md)、[CubeSandbox Kubernetes 部署实战](cubesandbox-kubernetes-practice.md)、[CubeSandbox Agent Adapter v0.6 多集群实践](cubesandbox-agent-adapter-v06.md)、[CubeSandbox Agent Adapter v0.7 自动路由实战](cubesandbox-agent-adapter-v07.md)、[Microsandbox Kubernetes 实战](microsandbox-kubernetes-practice.md)），OpenShell 的生态定位非常清晰：
 
-| 方案 | 核心隔离边界 | 节点前置要求 | 零密钥透明注入 | 进程级 L7 策略热更新 | 最适合的企业场景 |
+| 方案 | 核心层级与隔离边界 | 节点前置要求 | 零密钥透明注入 | 进程级 L7 策略热更新 | 最适合的企业场景 |
 | --- | --- | --- | --- | --- | --- |
-| **NVIDIA OpenShell (`v0.1.13`)** | 双 Pod 零特权 + Linux Landlock LSM + 独立 `os-supervisor` 代理 | Linux `>= 6.2`（Landlock ABI `v3+`）+ `containerd >= 2.0` / `CRI-O >= 1.31` | **原生支持**（占位符 + 代理替换） | **原生支持**（零重启、二进制 + REST 动词） | 强调**零特权部署、防密钥外泄、强出网合规与 OCSF 审计**的生产 Agent 执行 |
-| **OpenSandbox (`1.1.1`)** | 标准容器 / 可选 Kata/Firecracker + `execd` | 标准 Kubernetes（容器模式无特殊内核门槛） | 需上层自建网关 | 依赖标准 NetworkPolicy | 通用多语言代码执行、快速对接 SDK 与 Developer Console |
-| **CubeSandbox** | 容器 / 桌面 / 进程快照 + Adapter 治理 | 标准 Kubernetes（快照需对应运行时配置） | 通过 Adapter/Gateway 扩展 | 依赖集群网络策略 | 面向长会话协作、noVNC 桌面接管、进程内存快照与 DSH/OpenClaw 集成 |
-| **Microsandbox / Kata + Firecracker** | 独立 Guest Kernel（KVM 硬件虚拟化） | 宿主机支持 KVM / 嵌套虚拟化 | 需外部代理配合 | 需外部 L7 代理配合 | 不可信多租户代码、需要防止 Linux 内核漏洞逃逸的强隔离场景 |
+| **NVIDIA OpenShell (`v0.1.13`)** | **执行运行时 + 边界代理**：双 Pod 零特权 + Linux Landlock LSM + 独立 `os-supervisor` 代理 | Linux `>= 6.2`（Landlock ABI `v3+`）+ `containerd >= 2.0` / `CRI-O >= 1.31` | **原生支持**（占位符 + 代理替换） | **原生支持**（零重启、二进制 + REST 动词） | 强调**零特权部署、防密钥外泄、强出网合规与 OCSF 审计**的生产 Agent 执行 |
+| **CubeSandbox Agent Adapter (`v0.7.0`)** | **企业治理接入层**（对接底层 CubeSandbox MicroVM）：多客户端插件/MCP + 多集群 Profile 路由 + 租约/审批/持久记账 | 依赖下游后端（KVM 节点跑 CubeSandbox，不要求宿主机 Landlock `6.2+`） | **收口集群控制面凭据**（沙箱内出网换密钥需外置代理） | **控制面 Profile / `TaskTemplate` / 审批门控**（不含沙箱内二进制级 L7） | **多客户端统一接入**（OpenClaw/DSH/Hermes/Codex/OpenCode）、多集群路由、异步长任务日志接续与快照回滚 |
+| **OpenSandbox (`1.1.1`)** | **执行运行时**：标准容器 / 可选 Kata/Firecracker + `execd` | 标准 Kubernetes（容器模式无特殊内核门槛） | 需上层自建网关 | 依赖标准 NetworkPolicy | 通用多语言代码执行、快速对接 SDK 与 Developer Console |
+| **CubeSandbox (`v0.8–v0.9`)** | **底层沙箱基础设施**：KVM MicroVM / 桌面 / 文件与进程快照 | KVM 计算节点 + 对应存储后端（XFS / Cubestor） | 通过 Adapter/Gateway 扩展 | 依赖集群网络策略 | 强隔离长会话协作、noVNC 桌面接管、进程内存快照与跨节点恢复 |
+| **Microsandbox / Kata + Firecracker** | **底层硬件虚拟化运行时**：独立 Guest Kernel（KVM） | 宿主机支持 KVM / 嵌套虚拟化 | 需外部代理配合 | 需外部 L7 代理配合 | 不可信多租户代码、需要防止 Linux 内核漏洞逃逸的强隔离场景 |
 
-一句话总结选型边界：**OpenShell 并不是用来替代 KVM/Firecracker 的硬件虚拟化边界**（沙箱仍与宿主机共享 Linux 内核）；它的核心优势是在**不开启 `privileged`、不依赖裸金属 KVM** 的普通 Linux `6.2+` 云节点上，把**文件系统边界、进程级 L7 出网控制、零密钥凭据注入与 OCSF 审计**打包成一套开箱即用的 Kubernetes 原生安全基座。
+### 5.1 重点拆解：NVIDIA OpenShell 与自研 `CubeSandbox Agent Adapter`（`v0.7`）的差异与协同
+
+很多读者会直接问：**既然本站已经开源并落地了 [`cubesandbox-agent-adapter`](https://github.com/aik8s/cubesandbox-agent-adapter)（`v0.7.0`），它和 NVIDIA OpenShell 之间到底是谁替代谁，还是应该组合使用？**
+
+两者其实不在同一抽象层——**OpenShell 解决的是“单沙箱执行面怎么做到零特权、零明文密钥与进程级 L7 管控”，而 `CubeSandbox Agent Adapter` 解决的是“企业里五花八门的 Agent 客户端怎么通过一个受控入口安全复用多套集群与长生命周期沙箱”**：
+
+| 对比维度 | NVIDIA OpenShell (`v0.1.13`) | 自研 CubeSandbox Agent Adapter (`v0.7.0`) |
+| --- | --- | --- |
+| **核心抽象层** | 沙箱执行运行时 + 可信侧边代理（`os-supervisor`） | 多客户端、多集群的企业 Agent 控制面治理与适配层 |
+| **客户端生态接入** | 原生 `openshell` CLI（mTLS）与 SSH 桥接；多平台对接需上层封装插件 | 已实测统一接入 **OpenClaw、DSH、Hermes、Codex、OpenCode** 五类客户端（原生 Tool Plugin + stdio MCP + 自然语言路由） |
+| **多集群与 Profile 路由** | 单 Gateway 面向所在 Kubernetes 集群 | 原生通过 `backends.yaml` + `profiles.yaml`（`cube_profiles`）实现**单入口调度多套执行集群**（如 `staging-code` / `production-code`），客户端零感知集群 API Key |
+| **会话租约、长任务与快照** | 聚焦沙箱创建/执行/销毁，不内置异步游标日志、Checkpoint 或 Fork | 原生支持会话租约复用与续租（`cube_acquire / cube_release / cube_recover`）、执行前持久记账、异步长任务游标日志（`cube_job_*`）、快照回滚/分叉（`cube_checkpoint / cube_rollback / cube_fork`）与 Light 控制台 |
+| **沙箱内出网与凭据防护** | **原生硬优势**：Landlock 文件锁 + 占位符 `openshell:resolve:env:...` 透明替换 + 进程二进制级 L7 REST 策略零重启热更新 + OCSF `1.8.0` 审计 | 收口多集群控制面 API Key，支持 Profile 级外网开关、命名 `TaskTemplate` 与审批计划（Fail-Closed）；但不直接拦截沙箱内某个二进制的 L7 HTTP 动词 |
+| **底层资源前提** | 共享宿主机内核、**无需 KVM**，但硬要求节点 Linux `>= 6.2` + `containerd >= 2.0` | 当前对接 CubeSandbox KVM MicroVM（独立 Guest Kernel、防内核逃逸），**不依赖宿主机 `6.2+` Landlock** |
+
+一句话总结选型与融合边界：**OpenShell 既不是 KVM/Firecracker 的替代品，也不是 `CubeSandbox Agent Adapter` 的替代品。** 相反，它们正好形成**上下游互补**：
+
+- **如果只看单点能力**：需要防提示词注入偷密钥、进程级 L7 出网管控且节点没有 KVM（但内核 `>= 6.2`），选 **OpenShell**；需要统一治理 OpenClaw/DSH/Codex 等多客户端、多集群 Profile 路由、异步长任务、快照回滚与独立内核强隔离，选 **`CubeSandbox Agent Adapter` + CubeSandbox**。
+- **如果放进企业统一平台**：最顺手的演进路线是**保留 `CubeSandbox Agent Adapter` 作为上层统一入口**，把 OpenShell 抽象成一个新的 `OpenShell Driver` 注册进 Adapter 的多后端体系（见第六节）——这样所有客户端零改动就能复用现有的身份、配额、审批与记账体系，同时把 L1 轻量涉密 API/生产容器诊断任务自动路由到 OpenShell，把 L2 强隔离与快照/桌面任务继续路由到 CubeSandbox MicroVM。
 
 ---
 
