@@ -418,7 +418,7 @@ In short: **OpenShell is not a replacement for KVM/Firecracker hardware virtuali
 
 Once OpenShell runs reliably on Kubernetes, the next practical question for platform teams is: **how do you integrate OpenShell into existing enterprise agent platforms—such as OpenClaw (personal agent sandboxes) and DeepSeek Harness (DSH, enterprise specialist control planes)—without tearing down what already works?**
 
-> **Scope boundary**: Sections 1–4 report live cluster measurements, three-cluster node gate verification, and four hands-on security labs. This section synthesizes OpenClaw's official `openshell` sandbox backend specification with our existing production control-plane practices in [CubeSandbox Enhancing OpenClaw and DSH in Practice](cubesandbox-openclaw-dsh-enterprise-practice.md), [CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md), and [Enterprise Agent Architecture Survey](dsh-enterprise-agent-control-plane-and-concurrency.md) into a reference integration architecture; full multi-tenant fleet concurrency has not yet been load-tested on this combined stack.
+> **Scope boundary**: Sections 1–4 report live cluster measurements, three-cluster node gate verification, and four hands-on security labs; Section **6.2.1** documents a live cross-cluster end-to-end integration run (**OpenClaw `2026.8.2` → OpenShell `v0.1.13` on Linux `6.19.13` → target workload Pod `prod-demo/order-api`**) with real light-mode UI screenshots. The broader enterprise multi-tenant topology (DSH and L0–L2 routing with CubeSandbox) synthesizes our production control-plane practices in [CubeSandbox Enhancing OpenClaw and DSH in Practice](cubesandbox-openclaw-dsh-enterprise-practice.md), [CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md), and [Enterprise Agent Architecture Survey](dsh-enterprise-agent-control-plane-and-concurrency.md); full multi-tenant fleet concurrency has not yet been load-tested on this combined stack.
 
 The recommended topology follows three principles: **keep existing control planes intact, tier the execution plane by risk, and centralize internal credentials behind a unified service catalog**:
 
@@ -548,6 +548,40 @@ network_policies:
 ```
 
 > **Four production guardrails to keep non-negotiable**: (1) **Never mount production `kubeconfig`, long-lived ServiceAccount tokens, or SSH keys into OpenClaw or sandboxes**—inject short-lived tokens exclusively through OpenShell Provider Profiles; (2) **Terminate access at a production container diagnostic gateway or `resourceNames`-scoped Kubernetes API**, never by opening arbitrary TCP routes to production Pod CIDRs; (3) **Strictly separate Phase B (read-only) from Phase C (container exec/mutation)** so standing sandboxes never carry `pods/exec` permissions by default; (4) **Layer OpenShell policy with production RBAC**—OpenShell enforces *which binary*, *which HTTP verb*, *zero secret exposure*, and *zero-restart revocation*, while production RBAC / the diagnostic gateway enforces *which exact Namespace/Pod* and *which allowlisted commands* may run.
+
+#### 6.2.1 Live Cross-Cluster Validation: OpenClaw `2026.8.2` → OpenShell `v0.1.13` → Target Workload Pod
+
+To verify the three-phase, nine-step sequence in a real environment, we wired up an isolated cross-cluster setup mirroring a realistic enterprise topology (**an older-kernel workload cluster running the target business Pod, paired with a dedicated Linux `6.2+` sandbox pool running OpenShell dual-Pods**):
+
+- **Foreground Agent (OpenClaw `2026.8.2`)**: An isolated control-plane instance loading a custom tool plugin `@aik8s/openshell-prod-tools` (exposing only `openshell_sandbox_status`, `openshell_sandbox_exec`, `openshell_policy_switch`, and `openshell_audit_tail`), with **host `exec/bash/read/write` tools hard-denied** and zero target-cluster `kubeconfig` or tokens.
+- **Execution Plane (OpenShell `v0.1.13` + `agent-sandbox v1.0.14`)**: Deployed on a Linux `6.19.13` (ARM64, `Landlock ABI v7`, `containerd 2.1.4`) node pool running a persistent `--detach` dual-Pod sandbox `openclaw-prod-ops` (`UID 10001`, seeing only the placeholder `${PROD_DIAG_TOKEN}`), bound to the encrypted read-only base provider `aik8s-prod-ro-provider`.
+- **Target Workload Cluster (Kubernetes `v1.38.0` / Linux `5.10` `x86_64`)**: Runs the target Pod `order-api-76fbd7485-jgmlq` in namespace `prod-demo` alongside a least-privilege RBAC diagnostic gateway `prod-diag-gateway` (namespace-scoped `Role` restricted strictly to `prod-demo` `pods/get,list,log` and `pods/exec get,create`—no `delete`, no `secrets`, no cross-namespace access—invoking native `v4.channel.k8s.io` WebSocket `pods/exec`).
+
+Running three live conversational turns through OpenClaw produced the following verified results:
+
+| Phase | Live OpenClaw Action | Observed Output & Security Decision | Key Evidence |
+| --- | --- | --- | --- |
+| **Phase A · Zero-Secret Bootstrap** | Call `openshell_sandbox_status` and `openshell_sandbox_exec` to inspect `id` and `${PROD_DIAG_TOKEN}` inside sandbox | mTLS authenticated, sandbox `Ready`, `uid=10001 gid=10001`, placeholder reference only—no plaintext token | `RESTARTS=0`, Policy v3 (`4fccb89202ad`) Loaded |
+| **Phase B · Read-Only Triage** | `/usr/bin/curl` calls `GET /v1/pods`, `GET .../status`, `GET .../logs?tail=8` | **`HTTP 200`** with transparent Bearer injection by `os-supervisor`; retrieved 8 live logs and automatically flagged `WARN inventory_rpc_slow (482ms, retry=1)` | Zero secrets in sandbox; live cross-cluster Pod status & logs |
+| **Phase B · Three Escalation Blocks** | Under `read-only` policy: (1) `curl POST .../exec`; (2) `curl DELETE .../pod`; (3) `python3 GET /v1/pods`; (4) unapproved host probe | (1) **`HTTP 403 policy_denied`**; (2) **`HTTP 403 policy_denied`**; (3) **`URLError [Errno 13] Permission denied`** (blocked at socket layer); (4) **blocked in `1.7 ms`** | Both L7 REST verb allowlist and binary-aware enforcement active |
+| **Phase C · HITL Hot-Reload & Container Exec** | Submit ticket `CHG-20261218-001` → `openshell_policy_switch(mode="approved-exec")` → `POST .../exec` running `/healthz` and `uname -a` inside target Pod | Zero-restart hot-reload to **Policy v4 (`67dad26c8d40`)**; `kubernetes-api-pods-exec-v4.channel.k8s.io` returned live health JSON and `5.10` `x86_64` kernel output (`exit_code=0`) | Cross-architecture proof: ARM64 `6.19` sandbox → `x86_64` `5.10` workload container |
+| **Phase C · Auto-Revocation & OCSF Audit** | Immediately call `openshell_policy_switch(mode="read-only")`, re-test `POST .../exec`, and call `openshell_audit_tail` | Zero-restart revert to **Policy v5 (`4fccb89202ad`)**; `POST .../exec` immediately returned **`HTTP 403 policy_denied`** again; OCSF `1.8.0` recorded v4 grant, v5 revocation, and `ForwardTcp` relays | Zero standing exec exposure; full audit trail |
+
+The four light-mode OpenClaw Web UI screenshots below capture this live run (internal node/Pod IPs and internal kernel suffix redacted; original Chinese UI text retained as evidence):
+
+![Live OpenClaw Phase A/B: Zero-Secret Placeholder Check and Read-Only Target Pod Status](../../assets/rag-agent/openshell-kubernetes/shot-01-openclaw-openshell-readonly.png)
+
+![Live OpenClaw Phase B: os-supervisor L7 Blocking POST exec and DELETE with HTTP 403 policy_denied](../../assets/rag-agent/openshell-kubernetes/shot-02-openclaw-openshell-l7-deny.png)
+
+![Live OpenClaw Phase C: HITL-Approved pods/exec Inside Target Workload Container and Immediate Policy v5 Revocation](../../assets/rag-agent/openshell-kubernetes/shot-03-openclaw-openshell-hitl-exec.png)
+
+![Live OpenClaw Phase C: OCSF 1.8.0 Audit Trail of Policy v4 Elevation, v5 Revocation, and ForwardTcp Events](../../assets/rag-agent/openshell-kubernetes/shot-04-openclaw-openshell-ocsf-audit.png)
+
+Three practical implementation details surfaced immediately during this live integration:
+
+1. **Provider Profile `endpoints` merge by union with sandbox policies**: Declaring `access: full` inside a Provider Profile YAML allows `POST` requests even when the sandbox's own policy specifies `access: read-only`. Always lock the base Provider Profile to **`access: read-only`** and elevate temporarily to `read-write` via `openshell policy set` only during an approved HITL window, reverting immediately afterward.
+2. **Kubernetes `1.30+` WebSocket `pods/exec` requires both `get` and `create` RBAC verbs**: Legacy SPDY `exec` uses `POST` (`create`), whereas RFC 6455 WebSocket (`v4.channel.k8s.io`) handshakes use `GET Upgrade`. A `Role` granting only `verbs: ["create"]` on `pods/exec` fails with `HTTP 403 Forbidden`; grant `["get", "create"]` explicitly.
+3. **Allow a ~`4s` provider-environment convergence window after live policy hot-reload**: After `openshell policy set --wait` persisted Policy v4, `os-supervisor` took ~`4s` to complete polling `ReportPolicyStatus status="loaded"` and `GetSandboxProviderEnvironment`; two immediate `POST` calls during that brief window saw transient `401` responses before succeeding with `200`. Production OpenClaw plugins or adapters should include short backoff retries (or wait for `ReportPolicyStatus` confirmation) after elevating policy.
 
 ---
 

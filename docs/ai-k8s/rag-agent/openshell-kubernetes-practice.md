@@ -419,7 +419,7 @@ filesystem read_only path '/etc' cannot be removed on a live sandbox
 
 单点跑通 OpenShell 之后，平台团队最紧迫的问题是：**如何把 OpenShell 接进企业已经在运行的 OpenClaw（个人 Agent 沙箱）和 DeepSeek Harness（DSH，企业专家控制面），而不需要推倒重来？**
 
-> **验证边界说明**：前文第一至第四节的集群部署、三集群节点门槛与 4 组攻防实验均为真实集群实测结果；本节结合 OpenClaw 官方 `openshell` 沙箱后端规范以及本站既有 [用 CubeSandbox 增强 OpenClaw 与 DSH](cubesandbox-openclaw-dsh-enterprise-practice.md)、[CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md) 与 [企业级智能体架构综述](dsh-enterprise-agent-control-plane-and-concurrency.md) 的生产架构实践，给出企业内网融合参考架构与落地路径，尚未在同一生产多租户集群中完成全员规模并发压测。
+> **验证边界说明**：前文第一至第四节的集群部署、三集群节点门槛与 4 组攻防实验均为真实集群实测结果；本节 **6.2.1** 记录了 **OpenClaw `2026.8.2` → OpenShell `v0.1.13`（Linux `6.19.13` 双 Pod）→ 跨集群业务 Pod（`prod-demo/order-api`）** 的真实端到端联调与浅色界面截图实证；其余面向多租户平台（DSH / CubeSandbox L0–L2 分流）的融合拓扑结合了本站既有 [用 CubeSandbox 增强 OpenClaw 与 DSH](cubesandbox-openclaw-dsh-enterprise-practice.md)、[CubeSandbox Agent Adapter v0.7](cubesandbox-agent-adapter-v07.md) 与 [企业级智能体架构综述](dsh-enterprise-agent-control-plane-and-concurrency.md) 的生产架构实践，尚未在同一生产多租户集群中完成全员规模并发压测。
 
 整体推荐采用**“控制面不动、执行面分层、服务目录统一收口”**的融合拓扑：
 
@@ -549,6 +549,40 @@ network_policies:
 ```
 
 > **落地避坑的 4 条硬约束**：① **禁止把生产 `kubeconfig` / 长期 ServiceAccount Token / SSH 私钥挂载进 OpenClaw 或沙箱**，所有鉴权必须经 OpenShell Provider Profile 注入短期令牌；② **优先对接“生产容器诊断网关”或带精细 `resourceNames` RBAC 的 K8s API**，不要直接放开沙箱到生产业务 Pod CIDR 的任意 TCP 通道；③ **阶段 B（只读）与阶段 C（进入容器/变更）严格分离**，绝不给常驻沙箱默认开放 `pods/exec` 写权限；④ **OpenShell 策略与 K8s RBAC 必须双保险叠加**——OpenShell 守住“哪个进程、什么 HTTP 动词、不泄密钥、零重启秒回收”，生产侧 RBAC / 诊断网关守住“只能访问哪一个 Namespace/Pod 和哪几条白名单诊断命令”。
+
+#### 6.2.1 跨集群真实联调实测：OpenClaw `2026.8.2` → OpenShell `v0.1.13` → 目标业务 Pod
+
+为验证上述三阶段 9 步链路在真实环境中的可行性，我们在隔离的跨集群实验环境中搭通了完整实测链路（刻意贴合生产常见的异构拓扑——**老内核业务集群跑目标 Pod，独立 Linux `6.2+` 沙箱池跑 OpenShell 双 Pod**）：
+
+- **前台 Agent（OpenClaw `2026.8.2`）**：运行独立控制面实例，加载自定义插件 `@aik8s/openshell-prod-tools`（仅暴露 `openshell_sandbox_status`、`openshell_sandbox_exec`、`openshell_policy_switch`、`openshell_audit_tail` 四个工具），**硬禁用宿主 `exec/bash/read/write`**，自身不保存任何目标集群 `kubeconfig` 或令牌。
+- **执行面（OpenShell `v0.1.13` + `agent-sandbox v1.0.14`）**：部署在 Linux `6.19.13`（ARM64、`Landlock ABI v7`、`containerd 2.1.4`）节点池，以 `--detach` 常驻模式拉起双 Pod 沙箱 `openclaw-prod-ops`（`UID 10001`、仅见占位符 `${PROD_DIAG_TOKEN}`），绑定加密只读基线 Provider `aik8s-prod-ro-provider`。
+- **目标业务集群（Kubernetes `v1.38.0` / Linux `5.10` `x86_64`）**：在 `prod-demo` 命名空间部署目标业务 Pod `order-api-76fbd7485-jgmlq` 与最小权限 RBAC 诊断网关 `prod-diag-gateway`（`Role` 严格限定单命名空间 `prod-demo` 内的 `pods/get,list,log` 与 `pods/exec get,create`，无 `delete`、无 `secrets`、无跨命名空间权限；容器内执行走原生 `v4.channel.k8s.io` WebSocket `pods/exec`）。
+
+通过 OpenClaw Agent 连续执行 3 轮真实对话后，端到端实测结果汇总如下：
+
+| 阶段 | OpenClaw 实测动作 | 实测输出与安全裁决 | 关键指标 / 证据 |
+| --- | --- | --- | --- |
+| **阶段 A · 零密钥初始化** | 调用 `openshell_sandbox_status` 与 `openshell_sandbox_exec` 检查 `id` 与 `${PROD_DIAG_TOKEN}` | mTLS 已认证，沙箱 `Ready`，`uid=10001 gid=10001`，沙箱内仅见占位引用，无明文密钥 | `RESTARTS=0`，Policy v3 (`4fccb89202ad`) Loaded |
+| **阶段 B · 只读查状态与日志** | `/usr/bin/curl` 请求 `GET /v1/pods`、`GET .../status`、`GET .../logs?tail=8` | **`HTTP 200`**，`os-supervisor` 透明注入 Bearer Token；成功读出 8 条实时日志并自动识别出 `WARN inventory_rpc_slow (482ms, retry=1)` | 零密钥落沙箱，跨集群直取真实 Pod 状态与日志 |
+| **阶段 B · 三项越权阻断** | 保持 `read-only` 策略发起：① `curl POST .../exec`；② `curl DELETE .../pod`；③ `python3 GET /v1/pods`；④ 未授权主机探测 | ① **`HTTP 403 policy_denied`**；② **`HTTP 403 policy_denied`**；③ **`URLError [Errno 13] Permission denied`**（socket 层拦截）；④ **`1.7 ms` 硬阻断** | L7 动词白名单 + 进程二进制白名单双层生效 |
+| **阶段 C · HITL 热更新进容器 exec** | 带审批单 `CHG-20261218-001` 调用 `openshell_policy_switch(mode="approved-exec")`，再 `POST .../exec` 在目标容器内执行 `/healthz` 与 `uname -a` | 零重启加载 **Policy v4 (`67dad26c8d40`)**；通过 `kubernetes-api-pods-exec-v4.channel.k8s.io` 返回目标 `x86_64` 容器真实健康状态与 `5.10` 内核信息（`exit_code=0`） | 跨架构实证：ARM64 `6.19` 沙箱 → `x86_64` `5.10` 业务容器 |
+| **阶段 C · 立即回收与 OCSF 审计** | 执行完毕立即调用 `openshell_policy_switch(mode="read-only")` 并复测 `POST .../exec`，拉取 `openshell_audit_tail` | 零重启回收到 **Policy v5 (`4fccb89202ad`)**，复测 `POST .../exec` 立刻重新返回 **`HTTP 403 policy_denied`**；OCSF `1.8.0` 完整记录 v4 提权、v5 回收与 `ForwardTcp` 事件 | 无残留提权窗口，全链路可审计追溯 |
+
+以下为本次实测在 OpenClaw 浅色 Web UI 中捕获的 4 组真实界面证据（内网节点/Pod IP 与内部内核后缀已遮挡脱敏）：
+
+![OpenClaw 实测阶段 A/B：零密钥占位符核验与只读查询目标 Pod 状态](../../assets/rag-agent/openshell-kubernetes/shot-01-openclaw-openshell-readonly.png)
+
+![OpenClaw 实测阶段 B：os-supervisor L7 实时拦截 POST exec 与 DELETE 返回 403 policy_denied](../../assets/rag-agent/openshell-kubernetes/shot-02-openclaw-openshell-l7-deny.png)
+
+![OpenClaw 实测阶段 C：HITL 审批热更新后通过 pods/exec 进入真实目标容器并立即回收到 Policy v5](../../assets/rag-agent/openshell-kubernetes/shot-03-openclaw-openshell-hitl-exec.png)
+
+![OpenClaw 实测阶段 C：OpenShell Gateway 输出的 OCSF 1.8.0 策略提权、回收与中继审计链路](../../assets/rag-agent/openshell-kubernetes/shot-04-openclaw-openshell-ocsf-audit.png)
+
+这次真实联调还直接暴露出 **3 个只看文档很难提前察觉的工程细节**：
+
+1. **OpenShell Provider Profile 的 `endpoints` 会与沙箱网络策略取“并集”**：如果在 Provider Profile YAML 中直接声明了 `access: full`，即便后续给沙箱绑定 `access: read-only` 策略，`POST` 写请求依然会被放行。正确做法是**把基础 Provider Profile 锁定为 `access: read-only`**，仅在 HITL 审批窗口内通过 `openshell policy set` 临时叠加 `read-write`，动作完成后立刻回切只读策略。
+2. **Kubernetes `1.30+` 原生 WebSocket `pods/exec` 需要 `get` + `create` 双动词 RBAC**：传统 SPDY `exec` 走 `POST`（仅需 `create`），而 RFC 6455 WebSocket（`v4.channel.k8s.io`）握手发起的是 `GET Upgrade`，如果诊断网关的 `Role` 只配了 `verbs: ["create"]`，API Server 会直接拒绝并返回 `HTTP 403 Forbidden`；必须显式授予 `pods/exec` 的 `["get", "create"]`。
+3. **策略热更新存在约 `4s` 的 Provider 环境同步收敛窗**：实测中 `openshell policy set --wait` 提交 Policy v4 后，沙箱侧 `os-supervisor` 需经约 `4s` 轮询完成 `ReportPolicyStatus status="loaded"` 与 `GetSandboxProviderEnvironment` 刷新，期间紧随其后的前两次 `POST` 短暂收到 `401`，等待加载确认后重试即稳定返回 `200`。上层 OpenClaw 插件或 Adapter 在热更新提权后应内置短退避重试，或等待 `ReportPolicyStatus` 就绪再发起变更调用。
 
 ---
 
