@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== 'https://aik8s.run') return route.abort();
+      if (url.pathname === '/api/event' && route.request().method() === 'POST') return route.fulfill({ status: 204, body: '' });
       if (url.pathname.endsWith('/sitemap.xml') && !['/sitemap.xml', '/en/sitemap.xml'].includes(url.pathname)) badSitemaps.push(url.href);
       let file = path.join(ROOT, 'site', decodeURIComponent(url.pathname));
       if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
