@@ -11,7 +11,7 @@
   function safeUrl(value) { try {const u=new URL(value,location.origin); return ['http:','https:'].includes(u.protocol)?u.href:null;} catch (_) {return null;} }
   async function getJson(url) {
     try {
-      const res=await fetch(url,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});
+      const res=await fetch(url,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(4000)});
       if(!res.ok)throw Error('GitHub '+res.status);
       const data=await res.json();
       try {sessionStorage.setItem(cachePrefix+url,JSON.stringify({at:Date.now(),data}));} catch (_) {}
@@ -78,19 +78,22 @@
   }
   async function mount(el) {
     if(el.dataset.momentsReady)return;el.dataset.momentsReady='1';
-    const home=el.dataset.mode==='home'; let page=1; el.replaceChildren();
+    const home=el.dataset.mode==='home'; let page=1;
+    el.setAttribute('aria-busy','true');
+    if(home){const skel=node('p','moments__loading',word('正在加载最新动态…','Loading recent moments…'));el.replaceChildren(skel);}else{el.replaceChildren();}
     async function load() {
       const url=api+'?'+new URLSearchParams({state:'open',labels:'moments',creator:'runzhliu',sort:'created',direction:'desc',per_page:'30',page:String(page)});
       const issues=await getJson(url);if(!Array.isArray(issues))throw Error();
       const visible=issues.filter(i=>!i.pull_request && i.user?.login?.toLowerCase()==='runzhliu' && i.labels?.some(l=>l.name==='moments')).map(i=>card(i,!home)).filter(Boolean);
       if(!el.isConnected)return;
+      el.querySelector('.moments__loading')?.remove();
       (home?visible.slice(0,3):visible).forEach(c=>el.append(c));
       if(page===1 && !visible.length)el.append(node('p','moments__empty',word('还没有发布动态，敬请期待。','No moments yet. Stay tuned.')));
       if(home){const a=node('a','moments__more',word('查看全部动态 →','All moments →'));a.href=root;el.append(a);}
       else if(issues.length===30){const more=node('button','moments__load-more',word('加载更多','Load more'));more.type='button';more.addEventListener('click',async()=>{more.disabled=true;more.remove();page++;try{await load();}catch(_){el.append(node('p','moments__empty',word('加载失败，请稍后刷新。','Could not load more. Please refresh.')));}});el.append(more);}
       if(location.hash && !home){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)target.scrollIntoView();}
     }
-    try{await load();}catch(_){if(el.isConnected)el.replaceChildren(node('p','moments__empty',word('动态暂时无法加载，可能是 GitHub 网络或请求限制，请稍后刷新。','Could not load moments. GitHub may be unavailable or rate limited. Please try again.')));}
+    try{await load();}catch(_){if(el.isConnected)el.replaceChildren(node('p','moments__empty',word('动态暂时无法加载，可能是 GitHub 网络或请求限制，请稍后刷新。','Could not load moments. GitHub may be unavailable or rate limited. Please try again.')));}finally{el.removeAttribute('aria-busy');}
   }
   function init(){document.querySelectorAll('[data-moments]').forEach(mount);}
   if(typeof document$!=='undefined')document$.subscribe(init);else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

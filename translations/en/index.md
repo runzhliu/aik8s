@@ -7,14 +7,9 @@ hide:
 
 # AI/LLM on Kubernetes Infrastructure Knowledge Base
 
-[简体中文](/){ .md-button .md-button--primary }
-[English](/en/){ .md-button }
-
 ## Recent moments
 
 <div class="moments" data-moments data-mode="home" aria-live="polite"></div>
-
-[View all moments](moments.md)
 
 <section class="agent-explore" data-agent-explore aria-labelledby="explore-title">
   <div class="agent-explore__header"><div><span class="agent-explore__eyebrow">AIK8S · EXPLORE</span><div class="agent-explore__title" role="heading" aria-level="2" id="explore-title">Start exploring with a question</div><p class="agent-explore__intro">Tell us what you want to learn and find practical guides and reading paths.</p></div><span class="agent-explore__mascot" aria-hidden="true">✳</span></div>
@@ -27,7 +22,7 @@ hide:
   <noscript><p>Enable JavaScript to explore, or <a href="ai-k8s/index.md">browse the technical map</a>.</p></noscript>
 </section>
 
-Hi~Hello👋, this is runzhliu's work notebook. I am an engineer with ten years of experience in AI/LLM/Big Data/Kubernetes, and I am also a note-taking fanatic🤔 who particularly loves taking notes. This site is a collection of notes summarized from my work experience in AI/LLM Infras over the past few years, polished with the help of large language models. I hope to exchange ideas and learn together with everyone, and do a little🤏 something in the era of large models. Whether it's about the content itself or work, feel free to reach out to me😄👏! (runzhliu@163.com)
+Hi~ I'm runzhliu, an engineer with ten years of experience in AI/LLM, big data, and Kubernetes—and a dedicated note-taker. This site compiles my engineering notes from building AI/LLM infrastructure over the past few years (with light LLM editing for clarity). I hope these notes help us learn from each other and build useful things in the LLM era. Feel free to reach out about the content or collaboration: runzhliu@163.com.
 
 This is a set of engineering documentation for platform engineers, SREs, data platform, training, and model serving teams, systematically organizing the infrastructure knowledge required to run AI/LLM workloads on Kubernetes.
 
@@ -212,5 +207,5 @@ It is recommended to start with the [Complete Technical Map](ai-k8s/index.md), t
 More hands-on AI/LLM on Kubernetes practices, deployment records, and performance analysis are published on the WeChat public account **AI-K8S技术工程**. Scan the QR code with WeChat, or search for `AI-K8S技术工程` in "WeChat Search":
 
 <p align="center">
-  <img src="assets/wechat-official-account-promo.png" alt="Scan the QR code or follow the public account AI-K8S技术工程 via WeChat Search" width="900">
+  <img src="assets/wechat-official-account-promo.png" alt="Scan the QR code or follow the public account AI-K8S技术工程 via WeChat Search" width="900" loading="lazy" decoding="async" style="max-width: 100%; height: auto;">
 </p>

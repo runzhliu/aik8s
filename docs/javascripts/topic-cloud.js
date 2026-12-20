@@ -153,9 +153,28 @@
               selected.setAttribute("aria-pressed", "false");
             });
             button.setAttribute("aria-pressed", "true");
-            detail.textContent = english
+            var summary = english
               ? item.term + ": " + formatter.format(item.count) + " mentions in " + formatter.format(item.article_count) + " articles."
               : item.term + "：出现 " + formatter.format(item.count) + " 次，涉及 " + formatter.format(item.article_count) + " 篇文章。";
+            var exploreForm = document.querySelector("[data-explore-form]");
+            var exploreInput = document.querySelector("[data-explore-query]");
+            if (exploreForm && exploreInput) {
+              var textSpan = document.createElement("span");
+              textSpan.textContent = summary;
+              var action = document.createElement("button");
+              action.type = "button";
+              action.className = "topic-cloud__explore-btn";
+              action.textContent = english ? "Explore related articles →" : "探索相关文章 →";
+              action.addEventListener("click", function () {
+                exploreInput.value = item.term;
+                if (typeof exploreForm.requestSubmit === "function") exploreForm.requestSubmit();
+                else exploreForm.dispatchEvent(new Event("submit", { cancelable: true }));
+                exploreForm.scrollIntoView({ behavior: "smooth", block: "center" });
+              });
+              detail.replaceChildren(textSpan, action);
+            } else {
+              detail.textContent = summary;
+            }
           });
           fragment.appendChild(button);
         });

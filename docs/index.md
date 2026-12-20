@@ -7,14 +7,9 @@ hide:
 
 # AI/LLM on Kubernetes 基础设施知识库
 
-[简体中文](/){ .md-button .md-button--primary }
-[English](/en/){ .md-button }
-
 ## 最近动态
 
 <div class="moments" data-moments data-mode="home" aria-live="polite"></div>
-
-[查看全部动态](moments.md)
 
 <section class="agent-explore" data-agent-explore aria-labelledby="explore-title">
   <div class="agent-explore__header"><div><span class="agent-explore__eyebrow">AIK8S · EXPLORE</span><div class="agent-explore__title" role="heading" aria-level="2" id="explore-title">让探索从一个问题开始</div><p class="agent-explore__intro">告诉我你想了解什么，一起找到站内的工程实践和阅读路径。</p></div><span class="agent-explore__mascot" aria-hidden="true">✳</span></div>
@@ -212,5 +207,5 @@ Hi~你好👋, 这里是 runzhliu 的工作笔记，我是一名在 AI/LLM/大�
 更多 AI/LLM on Kubernetes 实战、部署记录与性能分析会同步到微信公众号 **AI-K8S技术工程**。使用微信扫描二维码，或在“微信搜一搜”中搜索 `AI-K8S技术工程`：
 
 <p align="center">
-  <img src="assets/wechat-official-account-promo.png" alt="扫描二维码或通过微信搜一搜关注公众号 AI-K8S技术工程" width="900">
+  <img src="assets/wechat-official-account-promo.png" alt="扫描二维码或通过微信搜一搜关注公众号 AI-K8S技术工程" width="900" loading="lazy" decoding="async" style="max-width: 100%; height: auto;">
 </p>

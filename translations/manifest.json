@@ -29,8 +29,8 @@
       "review": "pending editorial review"
     },
     "index.md": {
-      "source_sha256": "288673577376550c736534014c38365d64027b12bed60db7ae909616f787b6e8",
-      "english_sha256": "632e755ae73df753542c8f0019b39e20e791e183e09d31ed0d12f8d87baca259",
+      "source_sha256": "e1db9d98dc876bf7bc89a22428027898890821cd5bd03cfa2b096fd937e9ecab",
+      "english_sha256": "1fdf92364c51ca000602f7f0159110f1bb29a5d9b93f950e17ecb45d56a99baf",
       "translated_at": "2026-10-16T08:48:54.703821+00:00",
       "method": "model-assisted translation; structural checks passed",
       "review": "reviewed against source",
