@@ -12,6 +12,6 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
 routes = [
   { pattern = "aik8s.run/api/event", zone_name = "aik8s.run" },
-  { pattern = "aik8s.run/api/stats", zone_name = "aik8s.run" },
+  { pattern = "aik8s.run/api/stats*", zone_name = "aik8s.run" },
   { pattern = "aik8s.run/api/dashboard", zone_name = "aik8s.run" }
 ]
