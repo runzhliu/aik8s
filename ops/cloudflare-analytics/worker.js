@@ -174,6 +174,221 @@ async function handleStats(request, env) {
   });
 }
 
+const DASHBOARD_HTML = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>aik8s.run 访客行为统计</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --card: #ffffff; --ink: #202124; --muted: #5f6368;
+    --line: #e8eaed; --accent: #1a73e8; --accent-soft: #e8f0fe; --danger: #d93025;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181d; --card: #1f222a; --ink: #e8eaed; --muted: #9aa0a6;
+      --line: #303440; --accent: #8ab4f8; --accent-soft: #1e2d4a; --danger: #f28b82;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  button, select, input {
+    font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); padding: 7px 12px;
+  }
+  button { cursor: pointer; font-weight: 500; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:hover { opacity: .92; }
+  .auth { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; max-width: 460px; margin: 40px auto; }
+  .auth h2 { margin: 0 0 8px; font-size: 17px; }
+  .auth p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .auth-row { display: flex; gap: 8px; }
+  .auth-row input { flex: 1; min-width: 0; }
+  .err { color: var(--danger); font-size: 13px; margin: 10px 0 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { color: var(--muted); font-size: 12px; }
+  .kpi .val { font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .row { display: flex; flex-direction: column; gap: 4px; }
+  .row-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-num { color: var(--muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .bar-bg { height: 6px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>aik8s.run 访客行为统计</h1>
+      <p class="sub" id="meta">Cloudflare Workers + D1 · 隐私友好无 Cookie</p>
+    </div>
+    <div class="controls" id="toolbar" hidden>
+      <select id="days" aria-label="时间范围">
+        <option value="1">最近 1 天</option>
+        <option value="7" selected>最近 7 天</option>
+        <option value="30">最近 30 天</option>
+        <option value="90">最近 90 天</option>
+      </select>
+      <button id="refresh" type="button">刷新</button>
+      <button id="logout" type="button">退出</button>
+    </div>
+  </header>
+
+  <section class="auth" id="authBox" hidden>
+    <h2>输入管理口令</h2>
+    <p>请输入你在 Cloudflare Worker Secret 中设置的 ADMIN_TOKEN。口令仅保存在当前浏览器 localStorage，不会上传至第三方。</p>
+    <form class="auth-row" id="authForm">
+      <input id="tokenInput" type="password" autocomplete="current-password" placeholder="ADMIN_TOKEN" required>
+      <button class="primary" type="submit">查看统计</button>
+    </form>
+    <p class="err" id="authErr" hidden></p>
+  </section>
+
+  <main id="dashboard" hidden>
+    <section class="kpis" id="kpis"></section>
+    <section class="grid">
+      <div class="card"><h3>热门页面 Top 20</h3><div class="list" id="topPages"></div></div>
+      <div class="card"><h3>站内探索热搜词 Top 20</h3><div class="list" id="topSearches"></div></div>
+      <div class="card"><h3>技术词云点击 Top 20</h3><div class="list" id="topTopics"></div></div>
+      <div class="card"><h3>404 路径与来源 Top 20</h3><div class="list" id="notFound"></div></div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var KEY = "aik8s_stats_admin_token";
+  var LABELS = {
+    page_view: "页面浏览",
+    explore_search: "探索搜索",
+    topic_click: "词云点击",
+    scroll_depth: "阅读深度",
+    code_copy: "代码复制",
+    share_click: "分享点击",
+    not_found: "404 访问"
+  };
+  var ORDER = ["page_view", "explore_search", "topic_click", "code_copy", "share_click", "scroll_depth", "not_found"];
+  var authBox = document.getElementById("authBox");
+  var authErr = document.getElementById("authErr");
+  var dashboard = document.getElementById("dashboard");
+  var toolbar = document.getElementById("toolbar");
+  var daysEl = document.getElementById("days");
+  var metaEl = document.getElementById("meta");
+
+  function showAuth(msg) {
+    toolbar.hidden = true;
+    dashboard.hidden = true;
+    authBox.hidden = false;
+    authErr.hidden = !msg;
+    authErr.textContent = msg || "";
+  }
+
+  function renderBars(el, items, labelFn) {
+    el.replaceChildren();
+    if (!items || !items.length) {
+      var empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "暂无数据";
+      el.appendChild(empty);
+      return;
+    }
+    var max = Math.max.apply(null, items.map(function (i) { return i.count; })) || 1;
+    items.forEach(function (item) {
+      var row = document.createElement("div"); row.className = "row";
+      var top = document.createElement("div"); top.className = "row-top";
+      var name = document.createElement("span"); name.className = "row-name";
+      var text = labelFn(item);
+      name.textContent = text; name.title = text;
+      var num = document.createElement("span"); num.className = "row-num"; num.textContent = String(item.count);
+      top.append(name, num);
+      var bg = document.createElement("div"); bg.className = "bar-bg";
+      var fill = document.createElement("div"); fill.className = "bar-fill";
+      fill.style.width = Math.max(2, Math.round((item.count / max) * 100)) + "%";
+      bg.appendChild(fill);
+      row.append(top, bg);
+      el.appendChild(row);
+    });
+  }
+
+  function renderData(data) {
+    var counts = {};
+    (data.events || []).forEach(function (e) { counts[e.event] = e.count; });
+    var kpis = document.getElementById("kpis");
+    kpis.replaceChildren();
+    ORDER.forEach(function (key) {
+      var box = document.createElement("div"); box.className = "kpi";
+      var lb = document.createElement("div"); lb.className = "label"; lb.textContent = LABELS[key] || key;
+      var val = document.createElement("div"); val.className = "val"; val.textContent = String(counts[key] || 0);
+      box.append(lb, val);
+      kpis.appendChild(box);
+    });
+    renderBars(document.getElementById("topPages"), data.top_pages, function (i) { return i.path || "/"; });
+    renderBars(document.getElementById("topSearches"), data.top_searches, function (i) { return i.label; });
+    renderBars(document.getElementById("topTopics"), data.top_topics, function (i) { return i.label; });
+    renderBars(document.getElementById("notFound"), data.not_found, function (i) {
+      return i.referrer ? i.path + " ← " + i.referrer : i.path;
+    });
+    var since = data.since_iso ? new Date(data.since_iso).toLocaleString("zh-CN") : "";
+    metaEl.textContent = "最近 " + data.days + " 天" + (since ? " · 起始于 " + since : "");
+    authBox.hidden = true;
+    toolbar.hidden = false;
+    dashboard.hidden = false;
+  }
+
+  async function load() {
+    var token = localStorage.getItem(KEY) || "";
+    if (!token) { showAuth(""); return; }
+    try {
+      var res = await fetch("/api/stats?days=" + encodeURIComponent(daysEl.value), {
+        headers: { "Authorization": "Bearer " + token },
+        cache: "no-store"
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(KEY);
+        showAuth("口令不正确，请重新输入");
+        return;
+      }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      renderData(await res.json());
+    } catch (err) {
+      showAuth("拉取失败：" + (err && err.message ? err.message : "网络错误"));
+    }
+  }
+
+  document.getElementById("authForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var token = document.getElementById("tokenInput").value.trim();
+    if (!token) return;
+    localStorage.setItem(KEY, token);
+    load();
+  });
+  document.getElementById("refresh").addEventListener("click", load);
+  daysEl.addEventListener("change", load);
+  document.getElementById("logout").addEventListener("click", function () {
+    localStorage.removeItem(KEY);
+    document.getElementById("tokenInput").value = "";
+    showAuth("");
+  });
+  load();
+})();
+</script>
+</body>
+</html>`;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -182,6 +397,17 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/api/stats") {
       return handleStats(request, env);
+    }
+    if (request.method === "GET" && url.pathname === "/api/dashboard") {
+      return new Response(DASHBOARD_HTML, {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex, nofollow",
+          "x-content-type-options": "nosniff",
+        },
+      });
     }
     return json({ error: "not found" }, 404);
   },
