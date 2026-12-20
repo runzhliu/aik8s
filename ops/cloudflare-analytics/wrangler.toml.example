@@ -1,0 +1,16 @@
+# Copy to .deploy-secrets/wrangler-analytics.toml (gitignored) and replace the placeholder ID.
+# Never commit real database_id, account_id, or ADMIN_TOKEN values to Git.
+
+name = "aik8s-analytics"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aik8s-analytics"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+routes = [
+  { pattern = "aik8s.run/api/event", zone_name = "aik8s.run" },
+  { pattern = "aik8s.run/api/stats", zone_name = "aik8s.run" }
+]
