@@ -7,9 +7,13 @@ CREATE TABLE IF NOT EXISTS events (
   label TEXT NOT NULL DEFAULT '',   -- Sanitized keyword / button / depth (<= 64 chars)
   referrer TEXT NOT NULL DEFAULT '',-- Referrer origin host only (no full URL/query)
   country TEXT NOT NULL DEFAULT '', -- Cloudflare cf.country two-letter code
-  device TEXT NOT NULL DEFAULT ''   -- mobile | desktop
+  region TEXT NOT NULL DEFAULT '',  -- Cloudflare cf.region (province/state)
+  city TEXT NOT NULL DEFAULT '',    -- Cloudflare cf.city
+  device TEXT NOT NULL DEFAULT '',  -- mobile | desktop
+  ip_hash TEXT NOT NULL DEFAULT ''  -- Daily salted SHA-256 prefix (12 hex chars; never raw IP)
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts);
 CREATE INDEX IF NOT EXISTS idx_events_event_ts ON events (event, ts);
 CREATE INDEX IF NOT EXISTS idx_events_path_ts ON events (path, ts);
+CREATE INDEX IF NOT EXISTS idx_events_ip_hash_ts ON events (ip_hash, ts);

@@ -63,6 +63,17 @@ function detectDevice(userAgent) {
   return /Mobi|Android|iPhone|iPad|iPod/i.test(userAgent) ? "mobile" : "desktop";
 }
 
+async function hashVisitorIp(ip, env) {
+  if (!ip) return "";
+  const day = new Date().toISOString().slice(0, 10); // Rotate daily (UTC)
+  const salt = env.IP_HASH_SALT || env.ADMIN_TOKEN || "aik8s-daily";
+  const data = new TextEncoder().encode(`${day}:${salt}:${ip}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest).slice(0, 6))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
     return false;
@@ -113,13 +124,16 @@ async function handleIngest(request, env) {
   const label = cleanText(body.label, 64);
   const referrer = cleanReferrerHost(body.referrer);
   const country = cleanText(request.cf?.country || "", 8).toUpperCase();
+  const region = cleanText(request.cf?.region || "", 40);
+  const city = cleanText(request.cf?.city || "", 40);
   const device = detectDevice(request.headers.get("user-agent") || "");
+  const ipHash = await hashVisitorIp(request.headers.get("cf-connecting-ip") || "", env);
 
   await env.DB.prepare(
-    `INSERT INTO events (ts, event, path, lang, label, referrer, country, device)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO events (ts, event, path, lang, label, referrer, country, region, city, device, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(Date.now(), body.event, path, lang, label, referrer, country, device)
+    .bind(Date.now(), body.event, path, lang, label, referrer, country, region, city, device, ipHash)
     .run();
 
   return new Response(null, { status: 204 });
@@ -135,12 +149,16 @@ async function handleStats(request, env) {
   const days = Number.isFinite(rawDays) ? Math.min(Math.max(rawDays, 1), MAX_DAYS) : DEFAULT_DAYS;
   const since = Date.now() - days * 86400 * 1000;
 
-  const [totals, topPages, topSearches, topTopics, notFound] = await Promise.all([
+  const [totals, uvRow, topPages, topSearches, topTopics, topRegions, notFound] = await Promise.all([
     env.DB.prepare(
       `SELECT event, COUNT(*) AS count
        FROM events WHERE ts >= ?
        GROUP BY event ORDER BY count DESC`
     ).bind(since).all(),
+    env.DB.prepare(
+      `SELECT COUNT(DISTINCT ip_hash) AS count
+       FROM events WHERE ts >= ? AND event = 'page_view' AND ip_hash != ''`
+    ).bind(since).first(),
     env.DB.prepare(
       `SELECT path, COUNT(*) AS count
        FROM events WHERE ts >= ? AND event = 'page_view'
@@ -157,6 +175,11 @@ async function handleStats(request, env) {
        GROUP BY label ORDER BY count DESC LIMIT 20`
     ).bind(since).all(),
     env.DB.prepare(
+      `SELECT country, region, city, COUNT(*) AS count
+       FROM events WHERE ts >= ? AND event = 'page_view' AND (country != '' OR city != '')
+       GROUP BY country, region, city ORDER BY count DESC LIMIT 20`
+    ).bind(since).all(),
+    env.DB.prepare(
       `SELECT path, referrer, COUNT(*) AS count
        FROM events WHERE ts >= ? AND event = 'not_found'
        GROUP BY path, referrer ORDER BY count DESC LIMIT 20`
@@ -166,10 +189,12 @@ async function handleStats(request, env) {
   return json({
     days,
     since_iso: new Date(since).toISOString(),
+    unique_visitors: Number(uvRow?.count || 0),
     events: totals.results || [],
     top_pages: topPages.results || [],
     top_searches: topSearches.results || [],
     top_topics: topTopics.results || [],
+    top_regions: topRegions.results || [],
     not_found: notFound.results || [],
   });
 }
@@ -263,6 +288,7 @@ const DASHBOARD_HTML = `<!doctype html>
     <section class="kpis" id="kpis"></section>
     <section class="grid">
       <div class="card"><h3>热门页面 Top 20</h3><div class="list" id="topPages"></div></div>
+      <div class="card"><h3>访客地区 Top 20</h3><div class="list" id="topRegions"></div></div>
       <div class="card"><h3>站内探索热搜词 Top 20</h3><div class="list" id="topSearches"></div></div>
       <div class="card"><h3>技术词云点击 Top 20</h3><div class="list" id="topTopics"></div></div>
       <div class="card"><h3>404 路径与来源 Top 20</h3><div class="list" id="notFound"></div></div>
@@ -273,6 +299,7 @@ const DASHBOARD_HTML = `<!doctype html>
 (function () {
   var KEY = "aik8s_stats_admin_token";
   var LABELS = {
+    uv: "独立访客 (UV)",
     page_view: "页面浏览",
     explore_search: "探索搜索",
     topic_click: "词云点击",
@@ -281,7 +308,7 @@ const DASHBOARD_HTML = `<!doctype html>
     share_click: "分享点击",
     not_found: "404 访问"
   };
-  var ORDER = ["page_view", "explore_search", "topic_click", "code_copy", "share_click", "scroll_depth", "not_found"];
+  var ORDER = ["uv", "page_view", "explore_search", "topic_click", "code_copy", "share_click", "scroll_depth", "not_found"];
   var authBox = document.getElementById("authBox");
   var authErr = document.getElementById("authErr");
   var dashboard = document.getElementById("dashboard");
@@ -325,7 +352,7 @@ const DASHBOARD_HTML = `<!doctype html>
   }
 
   function renderData(data) {
-    var counts = {};
+    var counts = { uv: Number(data.unique_visitors || 0) };
     (data.events || []).forEach(function (e) { counts[e.event] = e.count; });
     var kpis = document.getElementById("kpis");
     kpis.replaceChildren();
@@ -337,6 +364,9 @@ const DASHBOARD_HTML = `<!doctype html>
       kpis.appendChild(box);
     });
     renderBars(document.getElementById("topPages"), data.top_pages, function (i) { return i.path || "/"; });
+    renderBars(document.getElementById("topRegions"), data.top_regions, function (i) {
+      return [i.country, i.region, i.city].filter(Boolean).join(" · ") || "Unknown";
+    });
     renderBars(document.getElementById("topSearches"), data.top_searches, function (i) { return i.label; });
     renderBars(document.getElementById("topTopics"), data.top_topics, function (i) { return i.label; });
     renderBars(document.getElementById("notFound"), data.not_found, function (i) {
