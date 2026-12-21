@@ -1850,6 +1850,14 @@
       "english_sha256": "6a0aa37b4f35298cf31877d737c57eeea44fc99835e162a05fd13d803934bd6d",
       "reviewed_at": "2026-12-17T07:01:50.194364+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/kubernetes-138-ga-upgrade-practice.md": {
+      "source_sha256": "0d6c7f8304ab5d22fe56cb16e0884bfbe392b8828c2ff036ce24ffd189c935a6",
+      "english_sha256": "e06948228c4a7ca45b297014f69914384ed973e23278050d60a935b6ace4deb5",
+      "translated_at": "2026-12-21T03:28:42.955952+00:00",
+      "method": "redirect stub matching source",
+      "review": "reviewed against source",
+      "reviewed_at": "2026-12-21T03:28:42.955952+00:00"
     }
   }
 }
