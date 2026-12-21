@@ -1,0 +1,153 @@
+{
+  "metadata": {
+    "window_cst": "2026-12-14 00:00:00 to 2026-12-21 00:00:00 (Asia/Shanghai)",
+    "cluster_note": "Sanitized production 8x NVIDIA H20-96G training cluster (driver 580.126.20, VBIOS 96.00.D0.00.06, kernel 5.4.119)",
+    "target_queue": "Queue-S (Search H20-96G, 24 GPUs quota)",
+    "total_runs": 244,
+    "total_card_hours": 3241.7,
+    "weighted_gpu_util_pct": 45.96,
+    "idle_le5_pct": 35.64,
+    "active_gt5_gpu_util_pct": 71.39,
+    "avg_sm_active_pct": 31.3,
+    "avg_dram_active_pct": 9.98,
+    "avg_vram_gib": 63.3
+  },
+  "queue_comparison": [
+    { "queue": "Queue-R1", "label_zh": "推荐队列 R1", "label_en": "Rec Queue-R1", "util_pct": 71.82, "idle_le5_pct": 17.5, "active_util_pct": 87.06, "sm_pct": 55.27 },
+    { "queue": "Queue-R2", "label_zh": "推荐队列 R2", "label_en": "Rec Queue-R2", "util_pct": 63.25, "idle_le5_pct": 13.8, "active_util_pct": 73.32, "sm_pct": 40.63 },
+    { "queue": "Queue-S-Clean", "label_zh": "搜索队列 S (剔除挂死)", "label_en": "Queue-S (excl. deadlock)", "util_pct": 61.10, "idle_le5_pct": 12.7, "active_util_pct": 70.0, "sm_pct": 45.2, "projected": true },
+    { "queue": "Queue-R3", "label_zh": "推荐队列 R3", "label_en": "Rec Queue-R3", "util_pct": 52.14, "idle_le5_pct": 17.8, "active_util_pct": 63.37, "sm_pct": 30.66 },
+    { "queue": "Queue-S", "label_zh": "搜索队列 S (实际)", "label_en": "Queue-S (actual)", "util_pct": 45.96, "idle_le5_pct": 35.6, "active_util_pct": 71.39, "sm_pct": 31.30, "highlight": true },
+    { "queue": "Queue-G", "label_zh": "增长队列 G", "label_en": "Growth Queue-G", "util_pct": 22.42, "idle_le5_pct": 41.6, "active_util_pct": 38.37, "sm_pct": 8.71 }
+  ],
+  "phase_breakdown": {
+    "idle_total_pct": 35.6,
+    "single_card_deadlock_imb_pct": 27.7,
+    "startup_head0_pct": 3.4,
+    "mid_run_stall_mid0_pct": 3.2,
+    "save_teardown_tail0_pct": 0.7,
+    "all_zero_failure_pct": 0.6,
+    "startup_plus_save_pct": 4.1,
+    "if_startup_save_zero_util_pct": 47.9
+  },
+  "workload_categories": [
+    {
+      "id": "deadlock",
+      "name_zh": "1. 挂死任务 (2次单卡死锁)",
+      "name_en": "1. Deadlocked Jobs (2 runs)",
+      "runs": 2,
+      "card_hours": 933.2,
+      "share_pct": 28.8,
+      "avg_util_pct": 12.5,
+      "head0_pct": 0.1,
+      "mid0_pct": 0.0,
+      "tail0_pct": 0.0,
+      "all0_pct": 0.0,
+      "imb_pct": 87.4,
+      "active_util_pct": 100.0,
+      "note": "GPU 1 pinned at 99.8-100% util with SM_ACTIVE=1.3%, 7 sibling GPUs at 0.0%"
+    },
+    {
+      "id": "short",
+      "name_zh": "2. 超短周期任务 (<30min)",
+      "name_en": "2. Short Jobs (<30 min)",
+      "runs": 154,
+      "card_hours": 190.3,
+      "share_pct": 5.9,
+      "avg_util_pct": 15.1,
+      "head0_pct": 38.9,
+      "mid0_pct": 5.9,
+      "tail0_pct": 8.0,
+      "all0_pct": 10.2,
+      "imb_pct": 5.2,
+      "active_util_pct": 47.6
+    },
+    {
+      "id": "regular_eval",
+      "name_zh": "3. 常规预估/评估 (>=30min)",
+      "name_en": "3. Regular Eval/Pred (>=30 min)",
+      "runs": 85,
+      "card_hours": 922.4,
+      "share_pct": 28.5,
+      "avg_util_pct": 48.5,
+      "head0_pct": 3.7,
+      "mid0_pct": 7.7,
+      "tail0_pct": 0.8,
+      "all0_pct": 0.0,
+      "imb_pct": 3.5,
+      "active_util_pct": 57.5
+    },
+    {
+      "id": "long_train",
+      "name_zh": "4. 长时训练任务",
+      "name_en": "4. Long Training Jobs",
+      "runs": 3,
+      "card_hours": 1196.1,
+      "share_pct": 36.9,
+      "avg_util_pct": 75.0,
+      "head0_pct": 0.1,
+      "mid0_pct": 1.7,
+      "tail0_pct": 0.1,
+      "all0_pct": 0.0,
+      "imb_pct": 3.5,
+      "active_util_pct": 79.2
+    }
+  ],
+  "subhealth_node_forensics": {
+    "window_days": 14,
+    "pred_job_a": {
+      "healthy_nodes_count": 23,
+      "healthy_runs": 192,
+      "healthy_hangs": 0,
+      "healthy_dur_min_range": "2-23 min",
+      "suspect_node": "node-gpu-A",
+      "suspect_runs": 3,
+      "suspect_hangs": 2,
+      "suspect_hang_hours": [100.0, 60.4],
+      "suspect_normal_completions": 0
+    },
+    "rec_job_b": {
+      "healthy_nodes_count": 7,
+      "healthy_runs": 9,
+      "healthy_hangs": 0,
+      "suspect_runs": 1,
+      "suspect_hangs": 1,
+      "suspect_hang_hours": [28.7]
+    },
+    "node_gpu_a_kernel_events": {
+      "uptime_days": 146,
+      "xid109_gpu1_count": 6,
+      "xid109_other_7_gpus_count": 0,
+      "xid109_dates": ["Sep 19 (vLLM)", "Sep 27 (vLLM)", "Sep 30 x2 (vLLM)", "Oct 1 (vLLM)", "Nov 23 (python3)"],
+      "nvswitch_sxid12028_date": "Oct 9 (4 NVSwitches + 8x Xid 137/94)",
+      "order10_alloc_fail_date": "Dec 18 (os_lock_user_pages [nvidia])",
+      "healthy_control_node_b": {
+        "uptime_days": 137,
+        "xid_count": 0,
+        "sxid_count": 0,
+        "order10_alloc_fail_count": 0,
+        "pred_job_a_runs": 24,
+        "pred_job_a_hangs": 0
+      }
+    }
+  },
+  "predict_code_audit": {
+    "train_batch_size": 16384,
+    "pred_batch_size": 2048,
+    "paimon_reader_batch_size": 512,
+    "live_4gpu_util_pct": [51, 60, 60, 67],
+    "live_4gpu_mem_ctrl_pct": [15, 12, 16, 18],
+    "live_host_cpu_idle_pct": 86.5,
+    "paimon_write_wait_ms": [56000, 76000],
+    "samples_per_rank_millions": 53.3,
+    "estimated_local_file_gb_per_rank": 11.7,
+    "daily_pred_b_mid_stall_min": 45.3,
+    "daily_pred_b_mid_stall_pct": 34.3,
+    "short_pred_a_dur_min": 14,
+    "short_pred_a_startup_min": 7.2,
+    "short_pred_a_vram_gib": 18.1,
+    "short_pred_b_dur_min": 15,
+    "short_pred_b_startup_min": 8.8,
+    "short_pred_b_vram_gib": 26.7
+  }
+}

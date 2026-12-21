@@ -190,6 +190,7 @@ nav = [
       {"GPU Pending 排障" = "ai-k8s/practices/gpu-pending.md"},
       {"GPU 利用率排障" = "ai-k8s/practices/low-gpu-utilization.md"},
       {"低利用率 GPU 推理服务治理实战" = "ai-k8s/practices/low-util-gpu-serving-governance.md"},
+      {"H20 训练队列 45.96% 利用率排障与 Xid 109 坏卡" = "ai-k8s/practices/h20-training-queue-low-utilization-forensics.md"},
       {"协作降本：LLM 分类服务 L20 换 T4 实测" = "ai-k8s/practices/llm-classification-l20-to-t4-vllm-pooling.md"},
       {"T3 Code 零 Tailscale 的 K8s 实战部署" = "ai-k8s/practices/t3code-k8s-zero-tailscale-practice.md"},
       {"NVIDIA NVCRE：GPU 集群验收" = "ai-k8s/practices/nvidia-cluster-readiness-engine.md"},

@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "5e6e4b3468cc638def3c6cd0217f7c41cac6adf1f86befd1203cd1a9aff8a1ff",
-      "english_sha256": "2f29562d301228aed641ff15a49a53aa11a30b8196e5bbbaeab9140c9d30b592",
-      "reviewed_at": "2026-12-16T15:22:37.993934+00:00",
+      "source_sha256": "c70d877b87125310dff4384d503a8c3e8f7afa54425132f797edf38bfd26896d",
+      "english_sha256": "30dd60f493e1f652c06f26eef68f21af98bb113ae7516f9053303bc83fd01c03",
+      "reviewed_at": "2026-12-21T14:49:08.133512+00:00",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1858,6 +1858,12 @@
       "method": "redirect stub matching source",
       "review": "reviewed against source",
       "reviewed_at": "2026-12-21T03:28:42.955952+00:00"
+    },
+    "ai-k8s/practices/h20-training-queue-low-utilization-forensics.md": {
+      "source_sha256": "962fcde21bc73301332ed6179f06976a7584b18e1808bcaeb460f404bf0ab9d5",
+      "english_sha256": "a8ee83b6ced2c3ab4a5412f3e8039c0959fdfbd40893fbc601ae74c373075e65",
+      "reviewed_at": "2026-12-21T14:51:30.544996+00:00",
+      "review": "reviewed against source"
     }
   }
 }

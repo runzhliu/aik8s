@@ -14,6 +14,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 - [Why is a Pod still Pending when GPU is idle](gpu-pending.md)
 - [Why is GPU utilization so low](low-gpu-utilization.md)
 - [Why Low-Utilization GPU Inference Services Refuse to Scale Down: A Four-Dimensional Hardware Audit of 25 Production Services](low-util-gpu-serving-governance.md)
+- [H20 Training Queue Stuck at 45.96% Utilization: Isolating a Silent Xid 109 Sub-Health GPU and Offline Eval Pipeline Bottlenecks](h20-training-queue-low-utilization-forensics.md)
 - [GPU Node Failure Atlas](gpu-failure-atlas.md)
 - [Seemingly NCCL failure, actually Host Memory OOM](nccl-unhandled-cuda-error-host-memory-oom.md)
 - [AI Cluster Incident Retrospective Methods](incident-review.md)

@@ -14,6 +14,7 @@ last_reviewed: 2026-10-29
 - [GPU 有空闲，Pod 为什么仍然 Pending](gpu-pending.md)
 - [GPU 利用率为什么很低](low-gpu-utilization.md)
 - [“低利用率 GPU 推理服务”为什么缩不下去？25 个线上服务的四维硬件穿透与降本实战](low-util-gpu-serving-governance.md)
+- [H20 训练队列利用率仅 45.96% 排障实录：从卡时拆解锁定单卡 Xid 109 隐形坏卡与离线评估链路瓶颈](h20-training-queue-low-utilization-forensics.md)
 - [GPU 节点故障图鉴](gpu-failure-atlas.md)
 - [看似 NCCL 故障，实际是 Host Memory OOM](nccl-unhandled-cuda-error-host-memory-oom.md)
 - [AI 集群事故复盘方法](incident-review.md)
