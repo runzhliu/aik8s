@@ -1,3 +1,12 @@
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: PerplexityBot
+User-agent: Amazonbot
+User-agent: Meta-ExternalAgent
+Disallow: /
+
 User-agent: *
 Allow: /
 
