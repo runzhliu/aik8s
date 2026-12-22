@@ -539,7 +539,7 @@ def inject_metadata(path: Path, site_url: str, items_by_url: dict[str, FeedItem]
     if item:
         title = item.title
         description = item.description
-    image_url = urljoin(site_url, "assets/brand/aik8s-logo.png")
+    image_url = urljoin(site_url, "assets/brand/og-default.png")
 
     tags = (
         f"  {FEED_MARKER}\n"
@@ -551,7 +551,9 @@ def inject_metadata(path: Path, site_url: str, items_by_url: dict[str, FeedItem]
         + meta_tag("og:description", description)
         + meta_tag("og:url", canonical)
         + meta_tag("og:image", image_url)
-        + meta_tag("twitter:card", "summary", property_attribute="name")
+        + meta_tag("og:image:width", "1200")
+        + meta_tag("og:image:height", "630")
+        + meta_tag("twitter:card", "summary_large_image", property_attribute="name")
         + meta_tag("twitter:title", title, property_attribute="name")
         + meta_tag("twitter:description", description, property_attribute="name")
         + meta_tag("twitter:image", image_url, property_attribute="name")
