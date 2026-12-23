@@ -56,6 +56,7 @@ last_reviewed: 2026-10-29
 
 ## 平台和调度
 
+- [XBuddy 实践复盘：从企业 IM 客户端到个人 Agent 工作台的心路历程、架构与实战提效](xbuddy-enterprise-im-personal-agent-journey.md)
 - [T3 Code 零 Tailscale 的 Kubernetes 实战部署：Managed Policy 加固、跨 Pod HTTPS Peer Link 与实测排坑](t3code-k8s-zero-tailscale-practice.md)
 - [NVIDIA NVCRE：GPU 集群验收原理与生产接入评估](nvidia-cluster-readiness-engine.md)
 - [大规模 Kubernetes 监控方案：Prometheus、VictoriaMetrics、Thanos 与 Mimir](large-scale-kubernetes-monitoring-tsdb.md)

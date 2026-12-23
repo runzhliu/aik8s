@@ -221,6 +221,7 @@ nav = [
       {"老卡新用：400+ 张闲置 T4 量化大模型实战与 TCO 算账" = "ai-k8s/practices/t4-legacy-gpu-quantized-llm-revival.md"},
       {"CephFS 文件锁剖析与 JuiceFS + 对象存储实战" = "ai-k8s/practices/cephfs-filelock-to-juicefs-s3-practice.md"},
       {"以 AI-Buddy 为例：传统 AI 平台 Agent 化实践" = "ai-k8s/practices/ai-buddy-agentify-legacy-ai-platform.md"},
+      {"XBuddy 实践复盘：企业 IM 与个人 Agent 融合提效" = "ai-k8s/practices/xbuddy-enterprise-im-personal-agent-journey.md"},
       {"Qwen4-35B-A3B-FP8 替换 Qwen3.8-27B 收益评估" = "ai-k8s/practices/qwen4-35b-a3b-fp8-replace-qwen38-roi.md"},
       {"Qwen4-35B-A3B BF16：双卡 H20-3e TP=2 对比实测" = "ai-k8s/practices/qwen4-35b-a3b-h20-tp2-vs-tp1.md"},
       {"Qwen4-35B-A3B BF16 Day 0：单卡 H20-3e 实测" = "ai-k8s/practices/qwen4-35b-a3b-h20-bf16-day0.md"},

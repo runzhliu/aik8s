@@ -173,6 +173,7 @@
   "T3 Code 零 Tailscale 的 K8s 实战部署": "Deploying T3 Code on Kubernetes Without Tailscale",
   "CephFS 文件锁剖析与 JuiceFS + 对象存储实战": "CephFS File-Lock Bottlenecks & JuiceFS + Internal S3 Practice",
   "以 AI-Buddy 为例：传统 AI 平台 Agent 化实践": "Agentifying Legacy AI Platforms: The AI-Buddy Blueprint",
+  "XBuddy 实践复盘：企业 IM 与个人 Agent 融合提效": "XBuddy Retrospective: Enterprise IM × Personal Agent",
   "Qwen4-35B-A3B-FP8 替换 Qwen3.8-27B 收益评估": "Qwen4-35B-A3B-FP8 Replacing Qwen3.8-27B: Production ROI",
   "Qwen4-35B-A3B BF16：双卡 H20-3e TP=2 对比实测": "Qwen4-35B-A3B BF16: 2× H20-3e TP=2 vs. TP=1 Benchmark",
   "Qwen4-35B-A3B BF16 Day 0：单卡 H20-3e 实测": "Qwen4-35B-A3B BF16 Day 0: Single H20-3e Benchmark",

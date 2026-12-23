@@ -101,9 +101,9 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "c70d877b87125310dff4384d503a8c3e8f7afa54425132f797edf38bfd26896d",
-      "english_sha256": "30dd60f493e1f652c06f26eef68f21af98bb113ae7516f9053303bc83fd01c03",
-      "reviewed_at": "2026-12-21T14:49:08.133512+00:00",
+      "source_sha256": "340d1041ffb0f13e7fa65436905e7f5c9fd725d22a55299803eda9029eee9a84",
+      "english_sha256": "954191b06cbb4ca83aaa7f9b797ab116819eb6fc32cbaa9d34093e9957fd843c",
+      "reviewed_at": "2026-12-23T09:37:04.273293+00:00",
       "review": "reviewed against source"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
@@ -1863,6 +1863,12 @@
       "source_sha256": "962fcde21bc73301332ed6179f06976a7584b18e1808bcaeb460f404bf0ab9d5",
       "english_sha256": "a8ee83b6ced2c3ab4a5412f3e8039c0959fdfbd40893fbc601ae74c373075e65",
       "reviewed_at": "2026-12-21T14:51:30.544996+00:00",
+      "review": "reviewed against source"
+    },
+    "ai-k8s/practices/xbuddy-enterprise-im-personal-agent-journey.md": {
+      "source_sha256": "01d071fc16214171a1ff0da3626e465c8c620e791c7633b4f518c1602a22c1c6",
+      "english_sha256": "f1a64106868afc66a050c7391f210e142cb9355e9994ca609be8efacb3d7a700",
+      "reviewed_at": "2026-12-23T10:06:37.305608+00:00",
       "review": "reviewed against source"
     }
   }
