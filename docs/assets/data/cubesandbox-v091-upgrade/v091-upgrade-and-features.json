@@ -1,0 +1,186 @@
+{
+  "version": "v0.9.1",
+  "previous_version": "v0.9.0",
+  "test_date": "2026-12-23",
+  "environment": {
+    "kubernetes": "v1.38.0",
+    "helm": "v4.1.4",
+    "topology": "1 control-plane node + 2 identical x86_64 compute nodes (Anolis OS 8.8, kernel 5.10.134, Pod network, XFS + JuiceFS + Cubestor NVMe-TCP)",
+    "host_ublk_drv": "in-tree backported module present (ublk_drv.ko); production frontend kept on nvme-tcp (:4420)"
+  },
+  "upgrade_summary": {
+    "s3_backend_rows_checked": 0,
+    "images_mirrored": 19,
+    "helm_release_revision": 7,
+    "helm_upgrade_rollout_duration_s": 359,
+    "helm_test_suites_passed": 8,
+    "helm_test_suites_total": 8,
+    "pitfalls_resolved": [
+      "Helm 4 Server-Side Apply conflict on cube-proxy CUBE_PROXY_METRICS_ENABLE resolved with --force-conflicts",
+      "Added top-level imagePullSecrets in Helm values so cube-node-operator, node-rollout-wait hook, and helm test ServiceAccounts pull from private registry natively"
+    ]
+  },
+  "upstream_issue_closures": {
+    "issue_2734_config_damon": {
+      "pass": true,
+      "guest_kernel": "6.6.1199-0009-03_2.0.1",
+      "kernel_config": [
+        "CONFIG_PAGE_REPORTING=y",
+        "CONFIG_DAMON=y",
+        "CONFIG_DAMON_PADDR=y",
+        "CONFIG_DAMON_RECLAIM=y"
+      ],
+      "damon_reclaim_enabled": "Y",
+      "kdamond_pid": 46
+    },
+    "issue_2735_pr_2752_rollback_fsonly": {
+      "pass": true,
+      "full_snapshot_ms": 1229.6,
+      "rollback_1_ms": 316.3,
+      "fsonly_after_rollback_1_ms": 1259.3,
+      "rollback_2_ms": 193.5,
+      "fsonly_after_rollback_2_ms": 1231.9,
+      "cold_boot_clone_sha256_match": true
+    },
+    "pr_2740_pause_resume_rollback": {
+      "pass": true,
+      "pause_ms": 1195.8,
+      "resume_ms": 179.1,
+      "rollback_after_resume_ms": 246.7
+    },
+    "pr_2795_invalid_volume_id": {
+      "pass": true,
+      "http_status": 400
+    }
+  },
+  "related_upstream_prs": {
+    "pr_2736_cleanup_node_host_submounts": {
+      "in_v091": false,
+      "solves_root_issue": true,
+      "verification": "12 unit-test groups (macOS + Linux GNU bash/awk) + 5 live Linux unshare -m kernel mount topologies"
+    },
+    "pr_2737_authoritative_destroy_evacuate_admission": {
+      "in_v091": false,
+      "solves_root_issue": true,
+      "verification": "gofmt + go vet + go test -race -count=3 + live CubeOps E2E (0ms mark-down->200, 0ms recover->409, CubeOps 500->503 fail-closed)"
+    }
+  },
+  "feature_verifications": {
+    "cubestor_shared_template_disk": {
+      "pass": true,
+      "build_with_artifact_reuse_s": 2.21,
+      "shared_volume_annotation": "cube.master.rootfs.image.volume",
+      "replica_rows_in_template_info": 1,
+      "peer_node_boot_without_local_replica_ms": 246.0
+    },
+    "template_and_snapshot_convert": {
+      "xfs_template_to_cubestor_s": 11,
+      "xfs_converted_boot_ms": 342.9,
+      "jfs_template_to_cubestor_s": 9,
+      "jfs_converted_boot_ms": 345.7,
+      "jfs_snapshot_to_cubestor_ms": 9159.2,
+      "converted_snapshot_sha256_match": true
+    },
+    "template_build_failure_diagnostics": {
+      "pass": true,
+      "elapsed_s": 7.23,
+      "phase": "CREATING_TEMPLATE",
+      "last_completed": "distribute",
+      "failed_step": "AppSnapshot",
+      "container_stdout_captured": true
+    },
+    "global_egress_denylist_hot_reload": {
+      "pass": true,
+      "before_http": 200,
+      "hot_reload_ms": 423.1,
+      "during_result": "TCP RST after 0 ms (Connection refused, overriding sandbox allow_out)",
+      "after_restore_http": 200,
+      "cubelet_restart_required": false
+    },
+    "node_rm_dry_run_pr_2768": {
+      "pass": true,
+      "busy_check": {
+        "isolated": false,
+        "can_delete": false,
+        "live_sandboxes": 1,
+        "sandbox_specs": 1,
+        "uploading_snapshots": 0,
+        "jfs_staging_blocks": 0
+      },
+      "empty_check": {
+        "isolated": false,
+        "can_delete": false,
+        "live_sandboxes": 0,
+        "sandbox_specs": 0,
+        "uploading_snapshots": 0,
+        "jfs_staging_blocks": 0
+      }
+    },
+    "volume_default_xattr_disabled_pr_2769": {
+      "pass": true,
+      "cubelet_config": "virtiofs_xattr = false",
+      "small_files_500_create_ms": 7136,
+      "small_files_500_stat_ms": 1523,
+      "small_files_500_rm_ms": 756
+    }
+  },
+  "cubestor_benchmark_v090_vs_v091": {
+    "v090_medians": {
+      "create_ms": 355.3,
+      "first_exec_ms": 300.4,
+      "pause_ms": 2985.0,
+      "resume_ms": 440.0,
+      "full_snap_ms": 4220.0,
+      "rollback_ms": 1201.0,
+      "seq32_write_mbps": 275.4,
+      "sync4k_iops": 8156.9
+    },
+    "v091_rounds": [
+      {
+        "round": 1,
+        "create_ms": 163.5,
+        "first_exec_ms": 132.3,
+        "pause_ms": 2330.9,
+        "resume_ms": 166.0,
+        "full_snap_ms": 1299.2,
+        "rollback_ms": 1250.6,
+        "fsonly_after_rb_ms": 1296.9,
+        "kill_ms": 200.1
+      },
+      {
+        "round": 2,
+        "create_ms": 142.2,
+        "first_exec_ms": 128.4,
+        "pause_ms": 1267.0,
+        "resume_ms": 180.6,
+        "full_snap_ms": 1231.1,
+        "rollback_ms": 878.3,
+        "fsonly_after_rb_ms": 1269.1,
+        "kill_ms": 178.8
+      },
+      {
+        "round": 3,
+        "create_ms": 209.2,
+        "first_exec_ms": 137.7,
+        "pause_ms": 1287.4,
+        "resume_ms": 151.5,
+        "full_snap_ms": 1608.1,
+        "rollback_ms": 239.0,
+        "fsonly_after_rb_ms": 1229.8,
+        "kill_ms": 163.6
+      }
+    ],
+    "v091_medians": {
+      "create_ms": 163.5,
+      "first_exec_ms": 132.3,
+      "pause_ms": 1287.4,
+      "resume_ms": 166.0,
+      "full_snap_ms": 1299.2,
+      "rollback_ms": 878.3,
+      "fsonly_after_rb_ms": 1269.1,
+      "kill_ms": 178.8,
+      "seq32_write_mbps": 350.0,
+      "sync4k_iops": 9802.9
+    }
+  }
+}
