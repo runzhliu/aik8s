@@ -29,6 +29,7 @@ This series no longer explains "what it is" by component, but starts from a spec
 
 ## Performance, Cost, and Capacity
 
+- [GLM-5.4-FP8 on 8×H20-3e 141GB: SGLang TP8/DEP8/PCP8, Full MTP Matrix, and Verified Memory Fixes](glm-54-fp8-h20-3e-benchmark.md)
 - [Partnering with Algorithm Teams to Cut GPU Costs: Moving Active-Active LLM Classifiers from L20 to T4 with FP16 & vLLM Pooling](llm-classification-l20-to-t4-vllm-pooling.md)
 - [DeepSeek-V4.1-Flash-1214 Day 0: H20-3e & PRO 5000 Dual-Engine Benchmarks and Comparison vs. 1017](deepseek-v41-flash-1214-day0.md)
 - [DeepSeek-V4.1-Flash-1017 Day0: vLLM on Eight H20 GPUs and Million-Token Tests](deepseek-v41-flash-1017-day0.md)

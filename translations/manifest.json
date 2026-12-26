@@ -101,10 +101,8 @@
       "review": "pending editorial review"
     },
     "ai-k8s/practices/index.md": {
-      "source_sha256": "340d1041ffb0f13e7fa65436905e7f5c9fd725d22a55299803eda9029eee9a84",
-      "english_sha256": "954191b06cbb4ca83aaa7f9b797ab116819eb6fc32cbaa9d34093e9957fd843c",
-      "reviewed_at": "2026-12-23T09:37:04.273293+00:00",
-      "review": "reviewed against source"
+      "source_sha256": "e469284ccf85f677779e032a14bf87ea8d36c3bcf1218c9e6a88c00fbfcc28be",
+      "english_sha256": "54349014136fee3737a6b3864e2c6691f540ab3e9ae32b1476ba1d769127b872"
     },
     "assets/practices/gpu-notebook-platform-evolution/README.md": {
       "source_sha256": "3cdac55cfe726d6d73b60ba5e93b682cb2047e8c27980cc8fd320c0b0da4a8bb",
@@ -1876,6 +1874,10 @@
       "english_sha256": "e5b86a5aac44e561d739461172d9b4a1c102063604aca7f65cb188686e7c2072",
       "reviewed_at": "2026-12-23T12:55:59.709805+00:00",
       "review": "reviewed against source"
+    },
+    "ai-k8s/practices/glm-54-fp8-h20-3e-benchmark.md": {
+      "source_sha256": "acaafaa8cbcda25b9dd53259285d0f9fb5931594fdd47a29bf49e9a166a5db73",
+      "english_sha256": "af2c8c5e04512b094c63219f891b896affdece12659705858a99f76ca7abb328"
     }
   }
 }

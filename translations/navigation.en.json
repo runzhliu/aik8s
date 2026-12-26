@@ -152,6 +152,7 @@
   "DeepSeek-V4-Flash-Vision-Exp Day 0": "DeepSeek-V4-Flash-Vision-Exp Day 0",
   "Hy4-preview BF16：双机 H20 SGLang/vLLM 实测": "Hy4-preview BF16: Two-Node H20 SGLang/vLLM Benchmark",
   "Ling-3.0-flash BF16：单机 4×H20 实测": "Ling-3.0-flash BF16: Single-Node 4×H20 Benchmark",
+  "GLM-5.4-FP8：8×H20-3e SGLang TP8/DEP8 与 MTP 实测": "GLM-5.4-FP8: 8×H20-3e SGLang TP8/DEP8 & MTP Benchmark",
   "GLM-5.3：8×H20 SGLang/vLLM 基线压测": "GLM-5.3: 8×H20 SGLang/vLLM Baseline Stress Test",
   "GLM-5.3-Flash Day 1：4×H20 部署与实测": "GLM-5.3-Flash Day 1: 4×H20 Deployment and Benchmark",
   "Qwen3.8-Flash-Next Day 0 实战": "Qwen3.8-Flash-Next Day 0 in Practice",

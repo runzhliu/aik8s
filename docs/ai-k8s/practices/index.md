@@ -29,6 +29,7 @@ last_reviewed: 2026-10-29
 
 ## 性能、成本与容量
 
+- [GLM-5.4-FP8 8×H20-3e 141GB 深度实测：SGLang TP8/DEP8/PCP8、MTP 全矩阵与显存踩坑实证](glm-54-fp8-h20-3e-benchmark.md)
 - [和算法同事协作降本：双活 LLM 分类服务从 L20 换 T4 的 FP16 与 vLLM Pooling 实测](llm-classification-l20-to-t4-vllm-pooling.md)
 - [DeepSeek-V4.1-Flash-1214 Day0：H20-3e 与 PRO 5000 双硬件双引擎实测及 1017 演进对照](deepseek-v41-flash-1214-day0.md)
 - [DeepSeek-V4.1-Flash-1017 Day0：八卡 H20 的 vLLM 部署与百万 Token 实测](deepseek-v41-flash-1017-day0.md)
